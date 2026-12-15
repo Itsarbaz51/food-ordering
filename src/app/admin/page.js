@@ -7,7 +7,6 @@ import User from "@/models/User";
 import Restaurant from "@/models/Restaurant";
 import Order from "@/models/Order";
 import Subscription from "@/models/Subscription";
-import LogoutButton from "@/components/auth/LogoutButton";
 import AdminNavigation from "@/components/admin/AdminNavigation";
 
 export default async function AdminDashboardPage() {
@@ -35,12 +34,8 @@ export default async function AdminDashboardPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#fffaf3] px-5 py-7 sm:px-8">
+    <main className="min-h-screen bg-[#fffaf3] px-5 py-7 text-[#202219] sm:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2 text-xl font-black text-[#202219]"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#202219] text-white">T</span>Tably <span className="ml-1 text-sm font-semibold text-[#89877e]">/ Admin</span></Link>
-          <LogoutButton admin />
-        </header>
         <AdminNavigation />
 
         <div className="mt-10 flex flex-wrap items-end justify-between gap-4">

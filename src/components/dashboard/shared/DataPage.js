@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 const read = (record, path) => path.split(".").reduce((value, key) => value?.[key], record);
 const rupees = (value) => `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -31,7 +31,7 @@ export default function DataPage({ title, eyebrow, description, endpoint, column
   return (
     <main className="px-5 py-7 sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-bold uppercase tracking-[.15em] text-[#e9582a]">{eyebrow}</p><h1 className="mt-2 text-3xl font-black text-[#202219] sm:text-4xl">{title}</h1><p className="mt-2 text-[#73746a]">{description}</p></div><label className="flex w-full items-center gap-2 rounded-xl border border-[#e5dfd4] bg-white px-3.5 sm:w-72"><Search size={17} className="text-[#89877e]" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search..." className="w-full py-3 text-sm outline-none" /></label></header>
+        <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-bold uppercase tracking-[.15em] text-[#e9582a]">{eyebrow}</p><h1 className="mt-2 text-3xl font-black text-[#202219] sm:text-4xl">{title}</h1><p className="mt-2 text-[#73746a]">{description}</p></div><label className="flex w-full items-center gap-2 rounded-xl border border-[#e5dfd4] bg-white px-3.5 sm:w-72"><Search size={17} className="text-[#89877e]" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search..." className="w-full py-3 text-sm outline-none" />{search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="rounded-md p-1 text-[#89877e] hover:bg-[#f1ece2] hover:text-[#202219]"><X size={16} /></button>}</label></header>
         {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="mt-7 overflow-x-auto rounded-2xl border border-[#eee5d7] bg-white">
           <table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-[#faf8f3] text-xs uppercase tracking-wider text-[#89877e]"><tr>{columns.map((column) => <th key={column.key} className="px-5 py-4 font-bold">{column.label}</th>)}</tr></thead><tbody className="divide-y divide-[#f0eee9]">

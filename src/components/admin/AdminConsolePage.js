@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
@@ -55,9 +55,9 @@ export default function AdminConsolePage({ kind }) {
     }, subscription._id);
   }
 
-  return <main className="mx-auto max-w-7xl px-5 py-7 sm:px-8">
+  return <main className="w-full bg-[#fffaf3] py-7 text-[#202219]">
     <header><p className="text-sm font-bold uppercase tracking-[.15em] text-[#e9582a]">Platform control</p><h1 className="mt-2 text-3xl font-black text-[#202219] sm:text-4xl">{config.title}</h1><p className="mt-2 text-[#73746a]">{config.subtitle}</p></header>
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-4"><p className="text-sm font-semibold text-[#73746a]">{records.length} records</p><label className="flex w-full items-center gap-2 rounded-xl border border-[#e5dfd4] bg-white px-3.5 sm:w-80"><Search size={17} className="text-[#89877e]" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search..." className="w-full py-3 text-sm outline-none" /></label></div>
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-4"><p className="text-sm font-semibold text-[#73746a]">{records.length} records</p><label className="flex w-full items-center gap-2 rounded-xl border border-[#e5dfd4] bg-white px-3.5 sm:w-80"><Search size={17} className="text-[#89877e]" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search..." className="w-full py-3 text-sm outline-none" />{search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="rounded-md p-1 text-[#89877e] hover:bg-[#f1ece2] hover:text-[#202219]"><X size={16} /></button>}</label></div>
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <div className="mt-5 overflow-x-auto rounded-2xl border border-[#eee5d7] bg-white">
       {kind === "restaurants" && <table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-[#faf8f3] text-xs uppercase text-[#89877e]"><tr>{["Restaurant", "Owner", "Plan", "Access", "Customer menu", "Action"].map((s) => <th key={s} className="px-4 py-4">{s}</th>)}</tr></thead><tbody className="divide-y divide-[#f0eee9]">{loading ? <Loading /> : visible.map((item) => <tr key={item._id}><td className="px-4 py-4"><p className="font-bold">{item.name}</p><p className="text-xs text-[#89877e]">{item.slug}</p></td><td className="px-4 py-4">{item.ownerId?.name}<p className="text-xs text-[#89877e]">{item.ownerId?.email}</p></td><td className="px-4 py-4 capitalize">{item.subscriptionStatus}</td><td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${item.isActive ? "bg-[#edf3e6] text-[#54813e]" : "bg-red-50 text-red-700"}`}>{item.isActive ? "Enabled" : "Disabled"}</span></td><td className="px-4 py-4"><a href={`/r/${item.slug}`} target="_blank" rel="noreferrer" className="font-semibold text-[#e9582a]">Open menu</a></td><td className="px-4 py-4"><button disabled={working === item._id} onClick={() => update(`/api/admin/restaurants/${item._id}`, { isActive: !item.isActive }, item._id)} className="rounded-lg border px-3 py-2 text-xs font-bold">{item.isActive ? "Disable" : "Enable"}</button></td></tr>)}</tbody></table>}

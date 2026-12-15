@@ -8,6 +8,7 @@ import Restaurant from "@/models/Restaurant";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 import LogoutButton from "@/components/auth/LogoutButton";
+import CopyMenuLinkButton from "@/components/dashboard/CopyMenuLinkButton";
 
 export default async function RestaurantDashboardPage() {
   const auth = await getAuthUser();
@@ -21,6 +22,9 @@ export default async function RestaurantDashboardPage() {
 
   const restaurant = await Restaurant.findById(user.restaurantId).select("name slug subscriptionStatus").lean();
   if (!restaurant) redirect("/login");
+  const menuUrl = process.env.NEXT_PUBLIC_APP_URL
+    ? `${process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/r/${restaurant.slug}`
+    : `/r/${restaurant.slug}`;
 
   const [productCount, orderCount, activeOrderCount] = await Promise.all([
     Product.countDocuments({ restaurantId: restaurant._id, isActive: true }),
@@ -73,7 +77,10 @@ export default async function RestaurantDashboardPage() {
           <article className="rounded-2xl border border-[#eee5d7] bg-white p-6 sm:p-8">
             <p className="text-sm font-bold uppercase tracking-[.15em] text-[#73746a]">Customer menu link</p>
             <h2 className="mt-3 text-xl font-black">Share your menu</h2>
-            <p className="mt-2 break-all rounded-xl bg-[#f6f2ea] p-3 text-sm font-semibold text-[#56584e]">/r/{restaurant.slug}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-[#f6f2ea] p-3">
+              <p className="min-w-0 flex-1 break-all text-sm font-semibold text-[#56584e]">{menuUrl}</p>
+              <CopyMenuLinkButton value={menuUrl} />
+            </div>
             <p className="mt-3 text-sm text-[#73746a]">Subscription: <span className="font-bold capitalize text-[#202219]">{restaurant.subscriptionStatus}</span></p>
           </article>
         </section>

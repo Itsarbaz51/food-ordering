@@ -13,7 +13,7 @@ export default function LogoutButton({ admin = false }) {
   }
 
   return (
-    <button onClick={logout} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-[#e5dfd4] bg-white px-4 py-2.5 text-sm font-bold text-[#56584e] transition hover:bg-[#f4efe7] disabled:opacity-60">
+    <button onClick={logout} disabled={loading} className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-[#e5dfd4] bg-white px-4 py-2.5 text-sm font-bold text-[#56584e] transition hover:bg-[#f4efe7] disabled:opacity-60">
       <LogOut size={16} /> {loading ? "Signing out…" : "Sign out"}
     </button>
   );

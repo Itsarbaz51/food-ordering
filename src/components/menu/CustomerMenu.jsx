@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 
 const formatPrice = (amount, currency = "INR") =>
   new Intl.NumberFormat("en-IN", {
@@ -172,13 +173,11 @@ export default function CustomerMenu({ restaurantSlug }) {
       </header>
 
       <section className="mx-auto max-w-5xl px-4 py-5">
-        <input
-          type="search"
-          placeholder="Search food..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none focus:border-orange-500"
-        />
+        <label className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 focus-within:border-orange-500">
+          <Search size={18} className="shrink-0 text-gray-400" />
+          <input type="search" placeholder="Search food..." value={search} onChange={(event) => setSearch(event.target.value)} className="w-full py-3 outline-none" />
+          {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"><X size={17} /></button>}
+        </label>
 
         <div className="mt-5 flex gap-2 overflow-x-auto pb-3">
           <button

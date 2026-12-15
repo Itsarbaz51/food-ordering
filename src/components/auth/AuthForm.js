@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, ChefHat, LockKeyhole, Mail, Store, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChefHat, Eye, EyeOff, LockKeyhole, Mail, Store, UserRound } from "lucide-react";
 
 export default function AuthForm({ mode = "login", portal = "restaurant" }) {
   const isSignup = mode === "signup";
@@ -11,6 +11,7 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -94,7 +95,7 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
               </label>
             )}
             <label className="block text-sm font-bold text-[#34362d]">Password
-              <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><LockKeyhole size={18} className="text-[#89877e]" /><input type="password" required minLength={isSignup ? 8 : 1} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignup ? "At least 8 characters" : "Enter your password"} className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /></span>
+              <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><LockKeyhole size={18} className="shrink-0 text-[#89877e]" /><input type={showPassword ? "text" : "password"} required minLength={isSignup ? 8 : 1} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignup ? "At least 8 characters" : "Enter your password"} className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} className="shrink-0 rounded-lg p-1.5 text-[#89877e] transition hover:bg-[#f1ece2] hover:text-[#202219]"><span className="sr-only">{showPassword ? "Hide password" : "Show password"}</span>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span>
             </label>
 
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}

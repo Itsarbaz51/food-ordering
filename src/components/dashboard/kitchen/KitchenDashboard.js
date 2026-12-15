@@ -11,12 +11,12 @@ const ACTIONS = {
 };
 
 const STATUS_STYLES = {
-  pending: "bg-yellow-100 text-yellow-800",
-  confirmed: "bg-blue-100 text-blue-800",
-  preparing: "bg-orange-100 text-orange-800",
-  ready: "bg-green-100 text-green-800",
-  served: "bg-purple-100 text-purple-800",
-  completed: "bg-gray-100 text-gray-700",
+  pending: "bg-[#fff2d9] text-[#a86c17]",
+  confirmed: "bg-[#e9efff] text-[#4968b4]",
+  preparing: "bg-[#fff0e7] text-[#c94724]",
+  ready: "bg-[#edf3e6] text-[#54813e]",
+  served: "bg-[#f1ece2] text-[#56584e]",
+  completed: "bg-[#f6f2ea] text-[#73746a]",
   cancelled: "bg-red-100 text-red-700",
 };
 
