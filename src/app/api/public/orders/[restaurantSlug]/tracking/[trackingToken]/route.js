@@ -21,7 +21,7 @@ export async function GET(request, { params }) {
     const order = await Order.findOne({
       restaurantId: restaurant._id,
       trackingToken,
-    }).select("orderNumber items subtotal taxAmount discountAmount totalAmount paymentMethod paymentStatus orderStatus estimatedPreparationTime specialInstructions createdAt acceptedAt preparingAt readyAt completedAt");
+    }).select("orderNumber tableId orderType deliveryAddress items subtotal taxAmount discountAmount totalAmount paymentMethod paymentStatus orderStatus estimatedPreparationTime specialInstructions createdAt acceptedAt preparingAt readyAt completedAt").populate("tableId", "tableName tableNumber");
 
     if (!order) {
       return NextResponse.json({ success: false, message: "Order not found" }, { status: 404 });
@@ -30,7 +30,7 @@ export async function GET(request, { params }) {
     const payment = await Payment.findOne({
       restaurantId: restaurant._id,
       orderId: order._id,
-    }).select("method status amount receiverUpiId receiverName").lean();
+    }).select("method status amount receiverUpiId receiverName manualReference transactionId").lean();
     const upiPaymentUrl = payment?.method === "online" && payment.receiverUpiId
       ? `upi://pay?pa=${encodeURIComponent(payment.receiverUpiId)}&pn=${encodeURIComponent(payment.receiverName || restaurant.name)}&am=${encodeURIComponent(payment.amount.toFixed(2))}&cu=INR&tn=${encodeURIComponent(order.orderNumber)}`
       : "";
@@ -40,6 +40,8 @@ export async function GET(request, { params }) {
       order: {
         id: order._id,
         orderNumber: order.orderNumber,
+        orderType: order.orderType,
+        deliveryAddress: order.deliveryAddress,
         items: order.items,
         subtotal: order.subtotal,
         taxAmount: order.taxAmount,
@@ -47,6 +49,7 @@ export async function GET(request, { params }) {
         totalAmount: order.totalAmount,
         paymentMethod: order.paymentMethod,
         paymentStatus: order.paymentStatus,
+        paymentReference: payment?.manualReference || payment?.transactionId || "",
         upiPaymentUrl,
         orderStatus: order.orderStatus,
         estimatedPreparationTime: order.estimatedPreparationTime,
@@ -56,7 +59,8 @@ export async function GET(request, { params }) {
         preparingAt: order.preparingAt,
         readyAt: order.readyAt,
         completedAt: order.completedAt,
-        tableName: "Pickup",
+        tableName: order.tableId?.tableName || `Table ${order.tableId?.tableNumber || ""}`.trim(),
+        tableNumber: order.tableId?.tableNumber || "",
         restaurant,
       },
     });

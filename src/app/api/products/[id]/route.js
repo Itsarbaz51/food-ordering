@@ -5,6 +5,7 @@ import { getAuthUser } from "@/lib/auth";
 import User from "@/models/User";
 import Category from "@/models/Category";
 import Product from "@/models/Product";
+import { deleteImageKitFiles } from "@/lib/imagekit";
 import { updateProductSchema } from "@/validations/product.validation";
 
 async function getOwner(auth) {
@@ -111,8 +112,18 @@ export async function PATCH(request, { params }) {
       );
     }
 
+    const previousImages = product.images?.length ? product.images : product.image ? [{ url: product.image }] : [];
+    const removedImages = data.images
+      ? previousImages.filter((previousImage) => !previousImage.fileId || !data.images.some((nextImage) => nextImage.fileId === previousImage.fileId))
+      : [];
     Object.assign(product, data);
+    if (data.images) {
+      product.images = data.images.map(({ url, fileId }) => ({ url, fileId }));
+      product.image = data.images[0].url;
+    }
     await product.save();
+
+    if (data.images) await deleteImageKitFiles(removedImages);
 
     return NextResponse.json({
       success: true,
@@ -175,6 +186,11 @@ export async function DELETE(request, { params }) {
         { status: 404 }
       );
     }
+
+    await deleteImageKitFiles(product.images || []);
+    product.images = [];
+    product.image = "";
+    await product.save();
 
     return NextResponse.json({
       success: true,

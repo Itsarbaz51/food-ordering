@@ -20,7 +20,7 @@ export async function POST(request) {
 
         const user = await User.findById(auth.userId);
 
-        if (!user || !user.isActive || user.role !== "owner") {
+        if (!user || !user.isActive || !["owner", "manager"].includes(user.role)) {
             return NextResponse.json(
                 { success: false, message: "Only active restaurant owners can upload images" },
                 { status: 403 }
@@ -28,17 +28,18 @@ export async function POST(request) {
         }
 
         const formData = await request.formData();
-        const file = formData.get("file");
+        const files = formData.getAll("files").filter((file) => file && typeof file !== "string");
 
-        if (!file || typeof file === "string") {
+        if (files.length !== 1) {
             return NextResponse.json(
-                { success: false, message: "Image file is required" },
+                { success: false, message: "Categories require exactly 1 image" },
                 { status: 400 }
             );
         }
 
         const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
+        const file = files[0];
         if (!allowedTypes.includes(file.type)) {
             return NextResponse.json(
                 { success: false, message: "Only JPG, PNG and WEBP images are allowed" },
@@ -48,7 +49,7 @@ export async function POST(request) {
 
         if (file.size > 5 * 1024 * 1024) {
             return NextResponse.json(
-                { success: false, message: "Image size must be under 5MB" },
+                { success: false, message: "Image must be under 5MB" },
                 { status: 400 }
             );
         }
@@ -65,11 +66,7 @@ export async function POST(request) {
         return NextResponse.json({
             success: true,
             message: "Category image uploaded successfully",
-            data: {
-                url: uploadedImage.url,
-                fileId: uploadedImage.fileId,
-                name: uploadedImage.name,
-            },
+            data: { images: [{ url: uploadedImage.url, fileId: uploadedImage.fileId }] },
         });
     } catch (error) {
         console.error("Category image upload error:", error);

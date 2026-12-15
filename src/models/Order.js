@@ -53,6 +53,19 @@ const orderSchema = new mongoose.Schema(
       default: null,
     },
 
+    orderType: {
+      type: String,
+      enum: ["dine_in", "takeaway", "delivery"],
+      default: "dine_in",
+      index: true,
+    },
+
+    deliveryAddress: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
     customerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Customer",

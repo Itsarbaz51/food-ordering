@@ -9,6 +9,7 @@ import Product from "@/models/Product";
 import Customer from "@/models/Customer";
 import Order from "@/models/Order";
 import Payment from "@/models/Payment";
+import Table from "@/models/Table";
 
 import { createOrderSchema } from "@/validations/order.validation";
 
@@ -106,6 +107,14 @@ export async function POST(request, { params }) {
                 { success: false, message: "Restaurant is unavailable" },
                 { status: 404 }
             );
+        }
+
+        const table = data.orderType === "dine_in"
+            ? await Table.findOne({ restaurantId: restaurant._id, tableNumber: data.tableNumber, isActive: true }).select("_id").lean()
+            : null;
+
+        if (data.orderType === "dine_in" && !table) {
+            return NextResponse.json({ success: false, message: "Scan a valid active table QR code" }, { status: 400 });
         }
 
         if (
@@ -216,9 +225,10 @@ export async function POST(request, { params }) {
 
         subtotal = Math.round(subtotal * 100) / 100;
 
-        const taxRate = restaurant.taxPercentage || 0;
-        const taxAmount = Math.round(subtotal * taxRate) / 100;
-        const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+        // Restaurant orders are charged only for the menu total. Platform tax
+        // and GST apply to restaurant subscriptions, not customer food orders.
+        const taxAmount = 0;
+        const totalAmount = subtotal;
 
         // Create or update the restaurant's customer record.
         const customer = await Customer.findOneAndUpdate(
@@ -247,6 +257,9 @@ export async function POST(request, { params }) {
         const order = await Order.create({
             restaurantId: restaurant._id,
             customerId: customer._id,
+            tableId: table?._id || null,
+            orderType: data.orderType,
+            deliveryAddress: data.deliveryAddress,
 
             orderNumber: generateOrderNumber(),
             trackingToken: randomBytes(24).toString("hex"),

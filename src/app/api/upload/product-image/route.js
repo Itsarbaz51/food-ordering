@@ -19,7 +19,7 @@ export async function POST(request) {
 
         const user = await User.findById(auth.userId);
 
-        if (!user || !user.isActive || user.role !== "owner") {
+        if (!user || !user.isActive || !["owner", "manager"].includes(user.role)) {
             return NextResponse.json(
                 { success: false, message: "Forbidden" },
                 { status: 403 }
@@ -27,47 +27,40 @@ export async function POST(request) {
         }
 
         const formData = await request.formData();
-        const file = formData.get("file");
+        const files = formData.getAll("files").filter((file) => file && typeof file !== "string");
 
-        if (!file || typeof file === "string") {
+        if (files.length < 1 || files.length > 5) {
             return NextResponse.json(
-                { success: false, message: "Image file is required" },
+                { success: false, message: "Products allow maximum 5 images" },
                 { status: 400 }
             );
         }
 
         const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
-        if (!allowedTypes.includes(file.type)) {
-            return NextResponse.json(
-                { success: false, message: "Only JPG, PNG and WEBP are allowed" },
-                { status: 400 }
-            );
+        for (const file of files) {
+            if (!allowedTypes.includes(file.type)) {
+                return NextResponse.json({ success: false, message: "Only JPG, PNG and WEBP are allowed" }, { status: 400 });
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                return NextResponse.json({ success: false, message: "Each image must be under 5MB" }, { status: 400 });
+            }
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            return NextResponse.json(
-                { success: false, message: "Image must be under 5MB" },
-                { status: 400 }
-            );
-        }
-
-        const buffer = Buffer.from(await file.arrayBuffer());
-
-        const uploadedImage = await imagekit.upload({
-            file: buffer.toString("base64"),
-            fileName: `product-${Date.now()}`,
-            folder: `/restaurant-saas/${user.restaurantId}/products`,
-            useUniqueFileName: true,
-        });
+        const uploadedImages = await Promise.all(files.map(async (file, index) => {
+            const buffer = Buffer.from(await file.arrayBuffer());
+            const uploadedImage = await imagekit.upload({
+                file: buffer.toString("base64"),
+                fileName: `product-${Date.now()}-${index}`,
+                folder: `/restaurant-saas/${user.restaurantId}/products`,
+                useUniqueFileName: true,
+            });
+            return { url: uploadedImage.url, fileId: uploadedImage.fileId };
+        }));
 
         return NextResponse.json({
             success: true,
-            message: "Product image uploaded successfully",
-            data: {
-                url: uploadedImage.url,
-                fileId: uploadedImage.fileId,
-            },
+            message: "Product images uploaded successfully",
+            data: { images: uploadedImages },
         });
     } catch (error) {
         console.error("Product image upload error:", error);

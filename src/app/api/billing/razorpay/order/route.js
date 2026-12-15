@@ -1,36 +1,31 @@
 import { NextResponse } from "next/server";
 import Restaurant from "@/models/Restaurant";
-import Payment from "@/models/Payment";
 import { getRestaurantUser } from "@/lib/restaurant-access";
-import { getRazorpayCredentials, razorpayRequest } from "@/lib/razorpay";
+import { calculateSubscriptionPricing, getRazorpayCredentials, razorpayRequest } from "@/lib/razorpay";
+import { z } from "zod";
 
-export async function POST() {
+const bodySchema = z.object({ months: z.coerce.number().int().min(1).max(3).default(1) }).strict();
+
+export async function POST(request) {
   try {
     const { user, status } = await getRestaurantUser(["owner"]);
     if (!user) return NextResponse.json({ success: false, message: status === 401 ? "Unauthorized" : "Forbidden" }, { status });
     const restaurant = await Restaurant.findById(user.restaurantId).select("name subscriptionStatus").lean();
     if (!restaurant?.name) return NextResponse.json({ success: false, message: "Restaurant not found" }, { status: 404 });
+    const validation = bodySchema.safeParse(await request.json().catch(() => ({})));
+    if (!validation.success) return NextResponse.json({ success: false, message: "Select between 1 and 3 months" }, { status: 400 });
+    const months = validation.data.months;
+    const pricing = calculateSubscriptionPricing(months);
     const { keyId } = getRazorpayCredentials();
     const receipt = `s${user.restaurantId.toString().slice(-12)}${Date.now().toString(36)}`;
     const razorpayOrder = await razorpayRequest("orders", {
       method: "POST",
       body: {
-        amount: 29900,
+        amount: Math.round(pricing.total * 100),
         currency: "INR",
         receipt,
-        notes: { restaurantId: user.restaurantId.toString(), purchaseType: "monthly_subscription" },
+        notes: { restaurantId: user.restaurantId.toString(), purchaseType: "monthly_subscription", months: String(months) },
       },
-    });
-
-    const payment = await Payment.create({
-      restaurantId: user.restaurantId,
-      amount: 299,
-      currency: "INR",
-      method: "online",
-      status: "pending",
-      provider: "razorpay",
-      providerOrderId: razorpayOrder.id,
-      notes: "Tably monthly subscription",
     });
 
     return NextResponse.json({
@@ -40,7 +35,6 @@ export async function POST() {
         orderId: razorpayOrder.id,
         amount: razorpayOrder.amount,
         currency: razorpayOrder.currency,
-        paymentId: payment._id,
         restaurantName: restaurant.name,
         customerName: user.name,
         customerEmail: user.email,

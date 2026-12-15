@@ -9,20 +9,23 @@ export async function GET(request) {
     const { user, status } = await getRestaurantUser(["owner", "manager"]);
     if (!user) return NextResponse.json({ success: false, message: status === 401 ? "Unauthorized" : "Forbidden" }, { status });
     const params = new URL(request.url).searchParams;
+    const allTime = params.get("all") === "true";
     const from = params.get("from") ? new Date(params.get("from")) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     const to = params.get("to") ? new Date(params.get("to")) : new Date();
-    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) {
+    if (!allTime && (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to)) {
       return NextResponse.json({ success: false, message: "Invalid date range" }, { status: 400 });
     }
-    to.setUTCHours(23, 59, 59, 999);
-    const range = { $gte: from, $lte: to };
+    if (!allTime) to.setUTCHours(23, 59, 59, 999);
+    const range = allTime ? null : { $gte: from, $lte: to };
     const [orders, expenses, customerCount] = await Promise.all([
-      Order.find({ restaurantId: user.restaurantId, createdAt: range }).select("totalAmount orderStatus paymentStatus createdAt").lean(),
-      Expense.find({ restaurantId: user.restaurantId, expenseDate: range }).select("amount category expenseDate").lean(),
-      Customer.countDocuments({ restaurantId: user.restaurantId, isActive: true, createdAt: range }),
+      Order.find({ restaurantId: user.restaurantId, ...(range ? { createdAt: range } : {}) }).select("totalAmount orderStatus paymentStatus createdAt").lean(),
+      Expense.find({ restaurantId: user.restaurantId, ...(range ? { expenseDate: range } : {}) }).select("amount category expenseDate").lean(),
+      Customer.countDocuments({ restaurantId: user.restaurantId, isActive: true, ...(range ? { createdAt: range } : {}) }),
     ]);
     const activeOrders = orders.filter((order) => order.orderStatus !== "cancelled");
     const sales = activeOrders.reduce((sum, order) => sum + order.totalAmount, 0);
+    const paidSales = activeOrders.filter((order) => order.paymentStatus === "paid").reduce((sum, order) => sum + order.totalAmount, 0);
+    const pendingSales = activeOrders.filter((order) => order.paymentStatus === "pending").reduce((sum, order) => sum + order.totalAmount, 0);
     const expenseTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
     const byDay = new Map();
     for (const order of activeOrders) {
@@ -36,13 +39,15 @@ export async function GET(request) {
       success: true,
       data: {
         summary: {
-          orders: orders.length,
+          orders: activeOrders.length,
           sales,
           expenses: expenseTotal,
-          netBeforeProductCosts: sales - expenseTotal,
+          netBeforeProductCosts: sales,
           customers: customerCount,
           paidOrders: activeOrders.filter((order) => order.paymentStatus === "paid").length,
           pendingPayments: activeOrders.filter((order) => order.paymentStatus === "pending").length,
+          paidSales,
+          pendingSales,
         },
         days: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)),
         expenses: expenses.reduce((map, expense) => {

@@ -115,6 +115,8 @@ export async function POST(request) {
 
         const category = await Category.create({
             ...data,
+            images: data.images.map(({ url, fileId }) => ({ url, fileId })),
+            image: data.images[0].url,
             slug,
             restaurantId: user.restaurantId,
         });

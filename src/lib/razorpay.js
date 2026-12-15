@@ -10,6 +10,14 @@ export function getRazorpayCredentials() {
   return { keyId, keySecret };
 }
 
+export function calculateSubscriptionPricing(months = 1) {
+  const baseAmount = 299 * months;
+  const tax = baseAmount * 0.02;
+  const gst = tax * 0.18;
+  const total = Math.round((baseAmount + tax + gst) * 100) / 100;
+  return { baseAmount, tax, gst, total };
+}
+
 export async function razorpayRequest(path, { method = "GET", body } = {}) {
   const { keyId, keySecret } = getRazorpayCredentials();
   const response = await fetch(`https://api.razorpay.com/v1/${path}`, {
@@ -57,12 +65,12 @@ export async function activatePaidSubscription(payment) {
   const now = new Date();
   const periodStart = current?.endDate && current.endDate > now ? current.endDate : now;
   const periodEnd = new Date(periodStart);
-  periodEnd.setDate(periodEnd.getDate() + 30);
+  periodEnd.setMonth(periodEnd.getMonth() + (payment.subscriptionMonths || 1));
 
   const subscriptionData = {
     plan: "monthly",
     status: "active",
-    amount: 299,
+    amount: payment.amount,
     startDate: periodStart,
     endDate: periodEnd,
     trialEndsAt: null,

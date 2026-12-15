@@ -1,5 +1,10 @@
 import mongoose from "mongoose";
 
+const imageSchema = new mongoose.Schema(
+  { url: { type: String, required: true }, fileId: { type: String, required: true } },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     restaurantId: {
@@ -24,6 +29,15 @@ const productSchema = new mongoose.Schema(
     description: String,
 
     image: String,
+
+    images: {
+      type: [imageSchema],
+      default: [],
+      validate: {
+        validator: (value) => value.length === 0 || (value.length >= 2 && value.length <= 5),
+        message: "Products must have between 2 and 5 images",
+      },
+    },
 
     price: {
       type: Number,
@@ -73,6 +87,11 @@ const productSchema = new mongoose.Schema(
 );
 
 productSchema.index({ restaurantId: 1, categoryId: 1 });
+
+const cachedProductModel = mongoose.models.Product;
+if (cachedProductModel && cachedProductModel.schema.path("images")?.instance !== "Array") {
+  delete mongoose.models.Product;
+}
 
 export default mongoose.models.Product ||
   mongoose.model("Product", productSchema);

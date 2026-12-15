@@ -20,7 +20,9 @@ export async function PATCH(request, { params }) {
     if (!mongoose.isValidObjectId(id)) return NextResponse.json({ success: false, message: "Invalid subscription ID" }, { status: 400 });
     const validation = updateSchema.safeParse(await request.json());
     if (!validation.success) return NextResponse.json({ success: false, message: "Invalid subscription update" }, { status: 400 });
-    const subscription = await Subscription.findByIdAndUpdate(id, { $set: validation.data }, { new: true, runValidators: true });
+    const updateData = { ...validation.data };
+    if (updateData.endDate && !updateData.status) updateData.status = updateData.endDate > new Date() ? "active" : "expired";
+    const subscription = await Subscription.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true });
     if (!subscription) return NextResponse.json({ success: false, message: "Subscription not found" }, { status: 404 });
     await Restaurant.updateOne({ _id: subscription.restaurantId }, { $set: { subscriptionStatus: subscription.status } });
     return NextResponse.json({ success: true, data: subscription });

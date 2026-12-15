@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import Payment from "@/models/Payment";
 import { getRestaurantUser } from "@/lib/restaurant-access";
-import { activatePaidSubscription, markRazorpayPaymentPaid, razorpayRequest, verifyCheckoutSignature } from "@/lib/razorpay";
+import { activatePaidSubscription, calculateSubscriptionPricing, markRazorpayPaymentPaid, razorpayRequest, verifyCheckoutSignature } from "@/lib/razorpay";
 
 const bodySchema = z.object({
   razorpay_order_id: z.string().min(8).max(64),
@@ -21,37 +21,60 @@ export async function POST(request) {
       return NextResponse.json({ success: false, message: "Payment signature verification failed" }, { status: 400 });
     }
 
-    const payment = await Payment.findOne({
+    const existingPayment = await Payment.findOne({
       restaurantId: user.restaurantId,
       provider: "razorpay",
       providerOrderId: orderId,
     });
-    if (!payment) return NextResponse.json({ success: false, message: "Subscription payment not found" }, { status: 404 });
-    if (payment.status === "paid") {
-      if (payment.transactionId !== paymentId) {
+    if (existingPayment?.status === "paid") {
+      if (existingPayment.transactionId !== paymentId) {
         return NextResponse.json({ success: false, message: "This payment order has already been paid" }, { status: 409 });
       }
-      await activatePaidSubscription(payment);
+      await activatePaidSubscription(existingPayment);
       return NextResponse.json({ success: true, message: "Subscription is active" });
     }
 
     const razorpayPayment = await razorpayRequest(`payments/${encodeURIComponent(paymentId)}`);
+    const razorpayOrder = await razorpayRequest(`orders/${encodeURIComponent(orderId)}`);
+    const months = Number(razorpayOrder.notes?.months || 1);
+    const pricing = calculateSubscriptionPricing(months);
     if (
       razorpayPayment.order_id !== orderId ||
-      razorpayPayment.amount !== 29900 ||
+      razorpayOrder.notes?.restaurantId !== user.restaurantId.toString() ||
+      !Number.isInteger(months) ||
+      months < 1 ||
+      months > 3 ||
+      razorpayPayment.amount !== Math.round(pricing.total * 100) ||
       razorpayPayment.currency !== "INR" ||
       razorpayPayment.status !== "captured"
     ) {
       return NextResponse.json({ success: false, message: "Razorpay has not confirmed this payment" }, { status: 400 });
     }
 
-    const updated = await markRazorpayPaymentPaid(payment, paymentId);
-    if (!updated) {
-      const current = await Payment.findById(payment._id);
-      if (current?.status !== "paid" || current.transactionId !== paymentId) {
-        return NextResponse.json({ success: false, message: "Unable to activate subscription" }, { status: 409 });
+    if (existingPayment) {
+      const updated = await markRazorpayPaymentPaid(existingPayment, paymentId);
+      if (!updated) {
+        const current = await Payment.findById(existingPayment._id);
+        if (current?.status !== "paid" || current.transactionId !== paymentId) {
+          return NextResponse.json({ success: false, message: "Unable to activate subscription" }, { status: 409 });
+        }
+        await activatePaidSubscription(current);
       }
-      await activatePaidSubscription(current);
+    } else {
+      const createdPayment = await Payment.create({
+        restaurantId: user.restaurantId,
+        amount: pricing.total,
+        subscriptionMonths: months,
+        currency: "INR",
+        method: "online",
+        status: "paid",
+        transactionId: paymentId,
+        provider: "razorpay",
+        providerOrderId: orderId,
+        paidAt: new Date(),
+        notes: `Tably ${months}-month subscription`,
+      });
+      await activatePaidSubscription(createdPayment);
     }
     return NextResponse.json({ success: true, message: "Subscription activated" });
   } catch (error) {

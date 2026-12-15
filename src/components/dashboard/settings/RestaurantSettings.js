@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check, ExternalLink, Save } from "lucide-react";
+import { Check, CreditCard, ExternalLink, Save } from "lucide-react";
 
 const initialForm = {
   name: "",
@@ -14,7 +15,6 @@ const initialForm = {
   city: "",
   state: "",
   pincode: "",
-  taxPercentage: 0,
   upiId: "",
   payeeName: "",
   upiEnabled: false,
@@ -47,7 +47,6 @@ export default function RestaurantSettings() {
           city: restaurant.address?.city || "",
           state: restaurant.address?.state || "",
           pincode: restaurant.address?.pincode || "",
-          taxPercentage: restaurant.taxPercentage || 0,
           upiId: restaurant.paymentDetails?.upiId || "",
           payeeName: restaurant.paymentDetails?.payeeName || "",
           upiEnabled: restaurant.paymentDetails?.upiEnabled || false,
@@ -79,7 +78,6 @@ export default function RestaurantSettings() {
           coverImage: form.coverImage,
           contact: { phone: form.phone, email: form.email },
           address: { street: form.street, city: form.city, state: form.state, pincode: form.pincode },
-          taxPercentage: Number(form.taxPercentage),
           paymentDetails: {
             upiId: form.upiId.trim().toLowerCase(),
             payeeName: form.payeeName.trim(),
@@ -104,7 +102,10 @@ export default function RestaurantSettings() {
       <div className="mx-auto max-w-4xl">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div><p className="text-sm font-bold uppercase tracking-[.15em] text-[#e9582a]">Workspace</p><h1 className="mt-2 text-3xl font-black text-[#202219] sm:text-4xl">Restaurant settings</h1><p className="mt-2 text-[#73746a]">Update how your restaurant appears to customers.</p></div>
-          {slug && <a href={`/r/${slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-[#e5dfd4] bg-white px-4 py-3 text-sm font-bold text-[#56584e]">View customer menu <ExternalLink size={15} /></a>}
+          <div className="flex flex-wrap gap-2">
+            <Link href="/dashboard/subscription" className="inline-flex items-center gap-2 rounded-xl bg-[#e9582a] px-4 py-3 text-sm font-bold text-white hover:bg-[#cf4821]"><CreditCard size={15} /> Manage subscription</Link>
+            {slug && <a href={`/r/${slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-[#e5dfd4] bg-white px-4 py-3 text-sm font-bold text-[#56584e]">View customer menu <ExternalLink size={15} /></a>}
+          </div>
         </header>
 
         {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -132,18 +133,17 @@ export default function RestaurantSettings() {
           </section>
 
           <section className="rounded-2xl border border-[#eee5d7] bg-white p-5 sm:p-7">
-            <h2 className="text-lg font-black text-[#202219]">Location & tax</h2><p className="mt-1 text-sm text-[#89877e]">Address and tax are included in customer order details.</p>
+            <h2 className="text-lg font-black text-[#202219]">Location</h2><p className="mt-1 text-sm text-[#89877e]">Keep your restaurant address up to date.</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className={`${labelClass} sm:col-span-2`}>Street address<input value={form.street} onChange={(e) => setField("street", e.target.value)} className={inputClass} /></label>
               <label className={labelClass}>City<input value={form.city} onChange={(e) => setField("city", e.target.value)} className={inputClass} /></label>
               <label className={labelClass}>State<input value={form.state} onChange={(e) => setField("state", e.target.value)} className={inputClass} /></label>
               <label className={labelClass}>Pincode<input inputMode="numeric" maxLength={6} value={form.pincode} onChange={(e) => setField("pincode", e.target.value.replace(/\D/g, "").slice(0, 6))} className={inputClass} /></label>
-              <label className={labelClass}>Tax rate (%)<input type="number" min="0" max="100" step="0.01" value={form.taxPercentage} onChange={(e) => setField("taxPercentage", e.target.value)} className={inputClass} /></label>
             </div>
           </section>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
-            <p className="text-sm text-[#89877e]">Public menu link: <span className="font-semibold text-[#56584e]">/r/{slug}</span></p>
+            <p className="text-sm text-[#89877e]"></p>
             <button disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-[#e9582a] px-5 py-3 font-bold text-white hover:bg-[#cf4821] disabled:opacity-50">{saved ? <Check size={17} /> : <Save size={17} />}{saving ? "Saving..." : saved ? "Saved" : "Save changes"}</button>
           </div>
         </form>

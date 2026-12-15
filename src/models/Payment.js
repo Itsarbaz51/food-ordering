@@ -29,6 +29,13 @@ const paymentSchema = new mongoose.Schema(
       min: 0,
     },
 
+    subscriptionMonths: {
+      type: Number,
+      min: 1,
+      max: 3,
+      default: null,
+    },
+
     currency: {
       type: String,
       default: "INR",

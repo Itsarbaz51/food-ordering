@@ -5,6 +5,7 @@ const productFields = {
     name: z.string().trim().min(2).max(100),
     description: z.string().trim().max(1000).optional().default(""),
     image: z.string().url().optional().or(z.literal("")),
+    images: z.array(z.object({ url: z.string().url(), fileId: z.string().min(1) })).min(2).max(5),
     price: z.coerce.number().min(0),
     discountPrice: z.coerce.number().min(0).optional().nullable(),
     foodType: z.enum(["veg", "non_veg", "egg"]).default("veg"),

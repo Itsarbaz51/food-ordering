@@ -10,7 +10,7 @@ const formatPrice = (amount, currency = "INR") =>
     maximumFractionDigits: 2,
   }).format(amount || 0);
 
-export default function CustomerMenu({ restaurantSlug }) {
+export default function CustomerMenu({ restaurantSlug, initialTableNumber = "" }) {
   const [menu, setMenu] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -18,6 +18,7 @@ export default function CustomerMenu({ restaurantSlug }) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
+  const tableNumber = initialTableNumber;
 
   useEffect(() => {
     async function loadMenu() {
@@ -81,7 +82,7 @@ export default function CustomerMenu({ restaurantSlug }) {
         {
           productId: product._id,
           name: product.name,
-          image: product.image,
+          image: product.images?.[0]?.url || product.image,
           price: product.discountPrice ?? product.price,
           quantity: 1,
         },
@@ -108,9 +109,7 @@ export default function CustomerMenu({ restaurantSlug }) {
     0
   );
 
-  const taxRate = menu?.restaurant?.taxPercentage || 0;
-  const taxAmount = (subtotal * taxRate) / 100;
-  const total = subtotal + taxAmount;
+  const total = subtotal;
 
   if (loading) {
     return (
@@ -400,11 +399,6 @@ export default function CustomerMenu({ restaurantSlug }) {
                 <span>{formatPrice(subtotal, restaurant.currency)}</span>
               </div>
 
-              <div className="flex justify-between text-sm">
-                <span>Tax ({taxRate}%)</span>
-                <span>{formatPrice(taxAmount, restaurant.currency)}</span>
-              </div>
-
               <div className="flex justify-between text-lg font-bold">
                 <span>Total</span>
                 <span>{formatPrice(total, restaurant.currency)}</span>
@@ -417,7 +411,7 @@ export default function CustomerMenu({ restaurantSlug }) {
                   "restaurant-cart",
                   JSON.stringify(cart)
                 );
-                window.location.href = `/r/${encodeURIComponent(restaurantSlug)}/checkout`;
+                window.location.href = `/r/${encodeURIComponent(restaurantSlug)}/checkout?table=${encodeURIComponent(tableNumber)}`;
               }}
               className="mt-6 w-full rounded-xl bg-orange-600 py-3 font-semibold text-white"
             >

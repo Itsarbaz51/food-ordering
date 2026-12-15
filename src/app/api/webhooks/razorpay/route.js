@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Payment from "@/models/Payment";
 import { connectDB } from "@/lib/db";
-import { activatePaidSubscription, markRazorpayPaymentPaid, verifyWebhookSignature } from "@/lib/razorpay";
+import { activatePaidSubscription, calculateSubscriptionPricing, markRazorpayPaymentPaid, razorpayRequest, verifyWebhookSignature } from "@/lib/razorpay";
 
 export async function POST(request) {
   try {
@@ -18,9 +18,28 @@ export async function POST(request) {
 
     await connectDB();
     const payment = await Payment.findOne({ provider: "razorpay", providerOrderId: captured.order_id });
-    if (!payment) return NextResponse.json({ received: true });
-    if (captured.amount !== 29900 || captured.currency !== "INR") {
+    const order = await razorpayRequest(`orders/${encodeURIComponent(captured.order_id)}`);
+    const months = Number(order.notes?.months || 1);
+    const pricing = calculateSubscriptionPricing(months);
+    if (captured.amount !== Math.round(pricing.total * 100) || captured.currency !== "INR" || !order.notes?.restaurantId || !Number.isInteger(months) || months < 1 || months > 3) {
       return NextResponse.json({ success: false, message: "Payment amount mismatch" }, { status: 400 });
+    }
+    if (!payment) {
+      const createdPayment = await Payment.create({
+        restaurantId: order.notes.restaurantId,
+        amount: pricing.total,
+        subscriptionMonths: months,
+        currency: "INR",
+        method: "online",
+        status: "paid",
+        transactionId: captured.id,
+        provider: "razorpay",
+        providerOrderId: captured.order_id,
+        paidAt: new Date(),
+        notes: `Tably ${months}-month subscription`,
+      });
+      await activatePaidSubscription(createdPayment);
+      return NextResponse.json({ received: true });
     }
     if (payment.status === "paid" && payment.transactionId === captured.id) {
       await activatePaidSubscription(payment);

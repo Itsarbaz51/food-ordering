@@ -2,15 +2,21 @@
 
 import { useEffect, useState } from "react";
 
-export default function CheckoutForm({ restaurantSlug }) {
+export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }) {
   const [cart, setCart] = useState([]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const tableNumber = initialTableNumber;
   const [specialInstructions, setSpecialInstructions] = useState("");
+  const [orderType, setOrderType] = useState(initialTableNumber ? "dine_in" : "takeaway");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
   const [upiEnabled, setUpiEnabled] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const orderOptions = tableNumber
+    ? [["dine_in", "Dine-in"]]
+    : [["takeaway", "Takeaway"], ["delivery", "Delivery"]];
 
   useEffect(() => {
     try {
@@ -18,6 +24,8 @@ export default function CheckoutForm({ restaurantSlug }) {
         sessionStorage.getItem("restaurant-cart") || "[]"
       );
 
+      // Restore the cart from browser storage on checkout load.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCart(Array.isArray(savedCart) ? savedCart : []);
     } catch {
       setCart([]);
@@ -40,6 +48,16 @@ export default function CheckoutForm({ restaurantSlug }) {
       return;
     }
 
+    if (orderType === "dine_in" && !tableNumber) {
+      setError("Please scan the table QR code to place an order.");
+      return;
+    }
+
+    if (orderType === "delivery" && !deliveryAddress.trim()) {
+      setError("Please enter your delivery address.");
+      return;
+    }
+
     if (!/^[6-9]\d{9}$/.test(customerPhone)) {
       setError("Enter a valid 10-digit mobile number.");
       return;
@@ -58,6 +76,9 @@ export default function CheckoutForm({ restaurantSlug }) {
           body: JSON.stringify({
             customerName,
             customerPhone,
+            orderType,
+            ...(orderType === "dine_in" ? { tableNumber } : {}),
+            ...(orderType === "delivery" ? { deliveryAddress: deliveryAddress.trim() } : {}),
             specialInstructions,
             paymentMethod,
             items: cart.map((item) => ({
@@ -120,6 +141,16 @@ export default function CheckoutForm({ restaurantSlug }) {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div className="rounded-xl border border-orange-100 bg-orange-50 p-4 text-sm text-orange-800">
+            <p className="font-semibold">How would you like your order?</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              {orderOptions.map(([value, label]) => <label key={value} className={`cursor-pointer rounded-lg border px-3 py-2 text-center text-sm font-semibold ${orderType === value ? "border-orange-500 bg-white" : "border-orange-100"}`}><input type="radio" name="orderType" value={value} checked={orderType === value} onChange={() => setOrderType(value)} className="sr-only" />{label}</label>)}
+            </div>
+            {orderType === "dine_in" && <p className="mt-3 text-xs">{tableNumber ? `Table ${tableNumber} selected from QR code.` : "Scan a table QR code to order dine-in."}</p>}
+          </div>
+
+          {orderType === "delivery" && <div><label className="mb-1 block text-sm font-medium">Delivery address</label><textarea required maxLength={300} rows={3} value={deliveryAddress} onChange={(event) => setDeliveryAddress(event.target.value)} placeholder="House/flat, street, area, city" className="w-full rounded-lg border px-4 py-3 outline-none focus:border-orange-500" /></div>}
+
           <div>
             <label className="mb-1 block text-sm font-medium">
               Customer name
@@ -180,7 +211,7 @@ export default function CheckoutForm({ restaurantSlug }) {
                 onChange={() => setPaymentMethod("cod")}
                 className="accent-orange-600"
               />
-              Cash on Delivery (Pay at restaurant)
+              {orderType === "delivery" ? "Cash on delivery" : "Pay at restaurant"}
             </label>
             {upiEnabled && (
               <label className="mt-3 flex items-start gap-3 text-sm">

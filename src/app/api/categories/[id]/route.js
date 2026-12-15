@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 import User from "@/models/User";
 import Category from "@/models/Category";
+import { deleteImageKitFiles } from "@/lib/imagekit";
 import { updateCategorySchema } from "@/lib/category.validation";
 
 function createSlug(value) {
@@ -95,8 +96,16 @@ export async function PATCH(request, { params }) {
       data.slug = slug;
     }
 
+    const previousImages = category.images?.length ? category.images : category.image ? [{ url: category.image }] : [];
+    const nextImages = data.images?.map(({ url, fileId }) => ({ url, fileId }));
     Object.assign(category, data);
+    if (nextImages) {
+      category.images = nextImages;
+      category.image = nextImages[0].url;
+    }
     await category.save();
+
+    if (data.images) await deleteImageKitFiles(previousImages);
 
     return NextResponse.json({
       success: true,
@@ -152,6 +161,11 @@ export async function DELETE(request, { params }) {
         { status: 404 }
       );
     }
+
+    await deleteImageKitFiles(category.images || []);
+    category.images = [];
+    category.image = "";
+    await category.save();
 
     return NextResponse.json({
       success: true,

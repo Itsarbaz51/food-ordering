@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import Order from "@/models/Order";
+import "@/models/Table";
+import "@/models/Customer";
 import { getRestaurantUser } from "@/lib/restaurant-access";
 
 const statuses = ["pending", "confirmed", "preparing", "ready", "served", "completed", "cancelled"];

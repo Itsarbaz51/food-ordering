@@ -6,6 +6,9 @@ export const createOrderSchema = z.object({
     /^[6-9]\d{9}$/,
     "Enter a valid 10-digit Indian mobile number"
   ),
+  orderType: z.enum(["dine_in", "takeaway", "delivery"]).default("dine_in"),
+  tableNumber: z.string().trim().min(1).max(20).optional(),
+  deliveryAddress: z.string().trim().max(300).optional().default(""),
   items: z.array(
     z.object({
       productId: z.string().min(1),
@@ -15,4 +18,11 @@ export const createOrderSchema = z.object({
   ).min(1).max(50),
   specialInstructions: z.string().trim().max(500).optional().default(""),
   paymentMethod: z.enum(["cod", "online"]).default("cod"),
-}).strict();
+}).strict().superRefine((data, context) => {
+  if (data.orderType === "dine_in" && !data.tableNumber) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["tableNumber"], message: "Table QR is required for dine-in orders" });
+  }
+  if (data.orderType === "delivery" && !data.deliveryAddress) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["deliveryAddress"], message: "Delivery address is required" });
+  }
+});

@@ -1,12 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, Check, CreditCard, Sparkles } from "lucide-react";
+import { CalendarDays, Check, CreditCard, FileText, Printer, Sparkles, X } from "lucide-react";
 
 export default function SubscriptionPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [paying, setPaying] = useState(false);
+  const [months, setMonths] = useState(1);
+  const [invoicePayment, setInvoicePayment] = useState(null);
+  const baseAmount = 299 * months;
+  const taxAmount = baseAmount * 0.02;
+  const gstAmount = taxAmount * 0.18;
+  const totalAmount = Math.round((baseAmount + taxAmount + gstAmount) * 100) / 100;
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/subscriptions/me", { cache: "no-store" });
@@ -22,16 +28,17 @@ export default function SubscriptionPage() {
     try {
       const scriptLoaded = await loadRazorpayCheckout();
       if (!scriptLoaded) throw new Error("Unable to load Razorpay Checkout");
-      const orderResponse = await fetch("/api/billing/razorpay/order", { method: "POST" });
+      const orderResponse = await fetch("/api/billing/razorpay/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ months }) });
       const orderResult = await orderResponse.json();
       if (!orderResponse.ok) throw new Error(orderResult.message || "Unable to start payment");
+      const orderId = orderResult.data.orderId;
       const checkout = new window.Razorpay({
         key: orderResult.data.keyId,
         amount: orderResult.data.amount,
         currency: orderResult.data.currency,
         name: "Tably",
-        description: "Monthly restaurant subscription · ₹299",
-        order_id: orderResult.data.orderId,
+        description: `${months}-month restaurant subscription · ₹${totalAmount}`,
+        order_id: orderId,
         prefill: { name: orderResult.data.customerName, email: orderResult.data.customerEmail },
         theme: { color: "#e9582a" },
         handler: async (response) => {
@@ -47,9 +54,10 @@ export default function SubscriptionPage() {
           } catch (err) { setError(err.message || "Unable to verify subscription payment"); }
           finally { setPaying(false); }
         },
-        modal: { ondismiss: () => setPaying(false) },
+        modal: { ondismiss: async () => { await closePendingPayment(orderId, "Checkout cancelled by customer"); setPaying(false); await load(); } },
       });
       checkout.on("payment.failed", (response) => {
+        closePendingPayment(orderId, response.error?.description || "Razorpay payment failed");
         setError(response.error?.description || "Payment failed. You can try again.");
         setPaying(false);
       });
@@ -61,6 +69,7 @@ export default function SubscriptionPage() {
   }
 
   const subscription = data?.subscription;
+  const history = data?.history || [];
   const endDate = subscription?.endDate ? new Date(subscription.endDate) : null;
   const daysRemaining = endDate ? Math.max(0, Math.ceil((endDate.getTime() - Date.now()) / 86400000)) : null;
   return <main className="px-5 py-7 sm:px-8"><div className="mx-auto max-w-4xl">
@@ -68,9 +77,29 @@ export default function SubscriptionPage() {
     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {!data && !error ? <p className="py-20 text-center text-sm text-[#89877e]">Loading subscription...</p> : data && <>
       <section className="mt-7 overflow-hidden rounded-[2rem] bg-[#202219] p-7 text-white sm:p-9"><div className="flex flex-wrap items-start justify-between gap-6"><div><span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold capitalize"><Sparkles size={14} className="text-[#ffad8f]" />{subscription?.plan || data.restaurant?.subscriptionStatus || "trial"} plan</span><h2 className="mt-5 text-3xl font-black">{data.restaurant?.name}</h2><p className="mt-2 text-white/60">Your menu, ordering, and kitchen workspace.</p></div><p className="flex items-baseline text-4xl font-black">₹299<span className="ml-2 text-base font-semibold text-white/55">/ month</span></p></div><div className="mt-7 grid gap-3 border-t border-white/15 pt-6 sm:grid-cols-2"><div className="flex items-center gap-3"><CalendarDays className="text-[#ffad8f]" size={19} /><div><p className="text-xs text-white/50">Current period ends</p><p className="mt-1 text-sm font-bold">{endDate ? endDate.toLocaleDateString("en-IN", { dateStyle: "long" }) : "No active billing period"}</p></div></div><div className="flex items-center gap-3"><CreditCard className="text-[#ffad8f]" size={19} /><div><p className="text-xs text-white/50">Status</p><p className="mt-1 text-sm font-bold capitalize">{subscription?.status || data.restaurant?.subscriptionStatus || "Not set"}{daysRemaining !== null && ` · ${daysRemaining} days remaining`}</p></div></div></div></section>
-      <section className="mt-5 rounded-2xl border border-[#eee5d7] bg-white p-6"><div className="flex flex-wrap items-center justify-between gap-4"><div><h3 className="text-lg font-black text-[#202219]">Included in your plan</h3><p className="mt-1 text-sm text-[#73746a]">₹299 buys the next 30 days. Renew manually each month.</p></div><button onClick={startPayment} disabled={paying} className="rounded-xl bg-[#e9582a] px-5 py-3 text-sm font-bold text-white hover:bg-[#cf4821] disabled:opacity-50">{paying ? "Opening secure checkout..." : subscription?.status === "active" ? "Renew with Razorpay" : "Subscribe with Razorpay"}</button></div><ul className="mt-5 grid gap-3 text-sm text-[#56584e] sm:grid-cols-2">{["Products and category management", "Kitchen order workflow", "Customer order tracking", "Customer directory", "Expense records and reports", "Restaurant profile and settings"].map((feature) => <li key={feature} className="flex items-center gap-2"><Check size={16} className="text-[#32825a]" />{feature}</li>)}</ul><p className="mt-5 rounded-xl bg-[#fff7e7] p-4 text-sm leading-6 text-[#77551b]">Razorpay securely processes the platform subscription. Food order UPI payments go directly to your restaurant’s UPI ID.</p></section>
+      <section className="mt-5 rounded-2xl border border-[#eee5d7] bg-white p-6"><div className="flex flex-wrap items-end justify-between gap-4"><div><h3 className="text-lg font-black text-[#202219]">Included in your plan</h3><p className="mt-1 text-sm text-[#73746a]">₹299 per month. Choose up to 3 months at once.</p></div><div className="flex items-end gap-3"><label className="text-sm font-semibold text-[#56584e]">Months<select value={months} onChange={(event) => setMonths(Number(event.target.value))} disabled={paying} className="mt-1 block rounded-xl border border-[#e5dfd4] bg-white px-3 py-3 text-sm font-bold text-[#202219]"><option value={1}>1 month · ₹{(299 * 1.0236).toFixed(2)}</option><option value={2}>2 months · ₹{(299 * 2 * 1.0236).toFixed(2)}</option><option value={3}>3 months · ₹{(299 * 3 * 1.0236).toFixed(2)}</option></select></label><button onClick={startPayment} disabled={paying} className="rounded-xl bg-[#e9582a] px-5 py-3 text-sm font-bold text-white hover:bg-[#cf4821] disabled:opacity-50">{paying ? "Opening secure checkout..." : `Pay ₹${totalAmount}`}</button></div></div><div className="mt-5 rounded-xl bg-[#faf8f3] p-4 text-sm text-[#56584e]"><div className="flex justify-between"><span>Subscription</span><span>₹{baseAmount.toFixed(2)}</span></div><div className="mt-2 flex justify-between"><span>Tax (2%)</span><span>₹{taxAmount.toFixed(2)}</span></div><div className="mt-2 flex justify-between"><span>GST (18% of tax)</span><span>₹{gstAmount.toFixed(2)}</span></div><div className="mt-3 flex justify-between border-t border-[#e5dfd4] pt-3 font-black text-[#202219]"><span>Total</span><span>₹{totalAmount.toFixed(2)}</span></div></div><ul className="mt-5 grid gap-3 text-sm text-[#56584e] sm:grid-cols-2">{["Products and category management", "Kitchen order workflow", "Customer order tracking", "Customer directory", "Expense records and reports", "Restaurant profile and settings"].map((feature) => <li key={feature} className="flex items-center gap-2"><Check size={16} className="text-[#32825a]" />{feature}</li>)}</ul><p className="mt-5 rounded-xl bg-[#fff7e7] p-4 text-sm leading-6 text-[#77551b]">Razorpay securely processes the platform subscription. Food order UPI payments go directly to your restaurant’s UPI ID.</p></section>
+      <section className="mt-5 rounded-2xl border border-[#eee5d7] bg-white p-6"><h3 className="text-lg font-black text-[#202219]">Subscription history</h3><p className="mt-1 text-sm text-[#73746a]">Your Razorpay payments and subscription renewals.</p>{history.length ? <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[780px] text-left text-sm"><thead className="border-b border-[#eee5d7] text-xs uppercase text-[#89877e]"><tr><th className="pb-3">Date</th><th className="pb-3">Payment ID</th><th className="pb-3">Order ID</th><th className="pb-3">Amount</th><th className="pb-3">Status</th><th className="pb-3">Invoice</th></tr></thead><tbody className="divide-y divide-[#f0eee9]">{history.map((payment) => <tr key={payment._id}><td className="py-3">{new Date(payment.paidAt || payment.createdAt).toLocaleDateString("en-IN")}</td><td className="py-3 font-semibold text-[#202219]">{payment.transactionId || "Pending"}</td><td className="py-3 text-[#73746a]">{payment.providerOrderId || "—"}</td><td className="py-3 font-semibold">₹{Number(payment.amount || 0).toLocaleString("en-IN")}</td><td className="py-3 capitalize">{payment.status}</td><td className="py-3"><button type="button" onClick={() => setInvoicePayment(payment)} disabled={payment.status !== "paid"} className="inline-flex items-center gap-1.5 rounded-lg border border-[#e5dfd4] px-3 py-2 text-xs font-bold text-[#202219] hover:border-[#e9582a] hover:text-[#e9582a] disabled:cursor-not-allowed disabled:opacity-40"><FileText size={14} />View invoice</button></td></tr>)}</tbody></table></div> : <p className="mt-5 rounded-xl bg-[#faf8f3] p-4 text-sm text-[#73746a]">No subscription payments yet.</p>}</section>
+      {invoicePayment && <SubscriptionInvoice payment={invoicePayment} restaurant={data.restaurant} onClose={() => setInvoicePayment(null)} />}
     </>}
   </div></main>;
+}
+
+async function closePendingPayment(orderId, reason) {
+  try {
+    await fetch("/api/billing/razorpay/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, reason }) });
+  } catch {
+    // The payment remains safely non-paid if the browser closes before this request finishes.
+  }
+}
+
+function SubscriptionInvoice({ payment, restaurant, onClose }) {
+  const total = Number(payment.amount || 0);
+  const base = total / 1.0236;
+  const tax = base * 0.02;
+  const gst = tax * 0.18;
+  const invoiceNumber = `INV-${String(payment._id).slice(-8).toUpperCase()}`;
+  const date = new Date(payment.paidAt || payment.createdAt);
+  return <div className="fixed inset-0 z-50 overflow-y-auto bg-black/40 p-4 sm:p-8"><div className="invoice-print-area mx-auto max-w-2xl rounded-2xl bg-white p-6 text-[#202219] shadow-2xl sm:p-10"><div className="flex items-start justify-between border-b border-[#eee5d7] pb-6"><div><div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#e9582a] text-lg font-black text-white">T</span><span className="text-2xl font-black">Tably</span></div><p className="mt-3 text-xs font-bold uppercase tracking-[.15em] text-[#e9582a]">Tax invoice</p><p className="mt-1 text-xs text-[#73746a]">System-generated invoice</p></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-[#73746a] hover:bg-[#faf8f3]" aria-label="Close invoice"><X size={20} /></button></div><div className="grid gap-5 border-b border-[#eee5d7] py-6 text-sm sm:grid-cols-2"><div><p className="text-xs uppercase text-[#89877e]">Billed to</p><p className="mt-1 font-bold">{restaurant?.name || "Restaurant"}</p><p className="mt-1 text-[#73746a]">Restaurant subscription</p></div><div className="sm:text-right"><p><span className="text-[#73746a]">Invoice no. </span><span className="font-bold">{invoiceNumber}</span></p><p className="mt-1"><span className="text-[#73746a]">Invoice date </span><span className="font-bold">{date.toLocaleDateString("en-IN")}</span></p></div></div><div className="py-6"><div className="flex justify-between border-b border-[#eee5d7] pb-3 text-xs font-bold uppercase text-[#89877e]"><span>Description</span><span>Amount</span></div><div className="flex justify-between py-4 text-sm"><span>Tably restaurant subscription</span><span>₹{base.toFixed(2)}</span></div><div className="space-y-2 border-t border-[#f0eee9] pt-4 text-sm text-[#56584e]"><div className="flex justify-between"><span>Tax (2%)</span><span>₹{tax.toFixed(2)}</span></div><div className="flex justify-between"><span>GST (18% of tax)</span><span>₹{gst.toFixed(2)}</span></div><div className="flex justify-between border-t border-[#eee5d7] pt-4 text-base font-black text-[#202219]"><span>Total paid</span><span>₹{total.toFixed(2)}</span></div></div></div><div className="rounded-xl bg-[#faf8f3] p-4 text-xs text-[#73746a]"><p><span className="font-bold text-[#202219]">Payment ID:</span> {payment.transactionId || "—"}</p><p className="mt-1"><span className="font-bold text-[#202219]">Razorpay order ID:</span> {payment.providerOrderId || "—"}</p><p className="mt-3">This invoice was generated automatically by the Tably system. No signature is required.</p></div><div className="mt-6 flex justify-end gap-3 print:hidden"><button type="button" onClick={onClose} className="rounded-xl border border-[#e5dfd4] px-4 py-2.5 text-sm font-bold">Close</button><button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl bg-[#202219] px-4 py-2.5 text-sm font-bold text-white"><Printer size={16} />Print / Save PDF</button></div></div></div>;
 }
 
 function loadRazorpayCheckout() {

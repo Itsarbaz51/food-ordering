@@ -52,10 +52,12 @@ export async function GET(request) {
         const tables = await Table.find(filter)
             .sort({ tableNumber: 1 })
             .lean();
+        const restaurant = await Restaurant.findById(user.restaurantId).select("name slug").lean();
 
         return NextResponse.json({
             success: true,
             data: tables,
+            restaurant,
         });
     } catch (error) {
         console.error("Get tables error:", error);

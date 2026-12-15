@@ -134,6 +134,8 @@ export async function POST(request) {
 
     const product = await Product.create({
       ...data,
+      images: data.images.map(({ url, fileId }) => ({ url, fileId })),
+      image: data.images[0].url,
       restaurantId: user.restaurantId,
     });
 

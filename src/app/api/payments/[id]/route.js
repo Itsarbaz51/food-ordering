@@ -38,7 +38,7 @@ export async function PATCH(request, { params }) {
     payment.manualReference = validation.data.manualReference || "";
     await payment.save();
     if (payment.orderId) {
-      await Order.updateOne({ _id: payment.orderId, restaurantId: user.restaurantId }, { $set: { paymentStatus: "paid", paidAt: payment.paidAt } });
+      await Order.updateOne({ _id: payment.orderId, restaurantId: user.restaurantId }, { $set: { paymentStatus: "paid", paidAt: payment.paidAt, paymentReference: payment.manualReference || null } });
     }
     return NextResponse.json({ success: true, data: payment });
   } catch (error) {

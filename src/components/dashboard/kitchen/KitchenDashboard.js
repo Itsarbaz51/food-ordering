@@ -20,12 +20,18 @@ const STATUS_STYLES = {
   cancelled: "bg-red-100 text-red-700",
 };
 
+const formatRemaining = (milliseconds) => {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+};
+
 export default function KitchenDashboard() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [filter, setFilter] = useState("active");
   const [error, setError] = useState("");
+  const [clock, setClock] = useState(() => Date.now());
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -50,12 +56,18 @@ export default function KitchenDashboard() {
   }, [filter]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchOrders();
 
     const interval = setInterval(fetchOrders, 5000);
 
     return () => clearInterval(interval);
   }, [fetchOrders]);
+
+  useEffect(() => {
+    const interval = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const updateStatus = async (orderId, orderStatus) => {
     try {
@@ -158,7 +170,7 @@ export default function KitchenDashboard() {
                       #{order.orderNumber}
                     </h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      {table?.tableName || (table ? `Table ${table.tableNumber}` : "Takeaway")}
+                      {order.orderType === "delivery" ? "Delivery" : order.orderType === "takeaway" ? "Takeaway" : table ? `${table.tableName} · Table ${table.tableNumber}` : "Dine-in"}
                     </p>
                   </div>
 
@@ -171,6 +183,10 @@ export default function KitchenDashboard() {
                     {order.orderStatus}
                   </span>
                 </div>
+
+                {order.orderType === "delivery" && order.deliveryAddress && <p className="mt-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-900"><strong>Delivery address:</strong> {order.deliveryAddress}</p>}
+
+                {order.estimatedPreparationTime > 0 && <p className="mt-3 rounded-lg bg-orange-50 p-3 text-sm text-orange-900"><strong>Preparation timer:</strong> {(() => { const remaining = new Date(order.createdAt).getTime() + Number(order.estimatedPreparationTime) * 60000 - clock; return remaining > 0 ? formatRemaining(remaining) : ["pending", "confirmed", "preparing"].includes(order.orderStatus) ? "Due now" : "Ready"; })()}</p>}
 
                 <div className="my-4 border-t" />
 

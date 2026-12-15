@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 import User from "@/models/User";
 import Table from "@/models/Table";
+import Order from "@/models/Order";
 import { updateTableSchema } from "@/validations/table.validation";
 
 async function getOwner(auth) {
@@ -91,7 +92,7 @@ export async function PATCH(request, { params }) {
       }
     }
 
-    // Do not deactivate a table while it is occupied.
+    // Do not deactivate an occupied table.
     if (data.isActive === false && table.status === "occupied") {
       return NextResponse.json(
         { success: false, message: "Cannot deactivate an occupied table" },
@@ -160,20 +161,23 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    if (table.status === "occupied") {
+    const linkedOrder = await Order.exists({
+      restaurantId: user.restaurantId,
+      tableId: table._id,
+    });
+
+    if (linkedOrder) {
       return NextResponse.json(
-        { success: false, message: "Cannot deactivate an occupied table" },
+        { success: false, message: "This table cannot be removed because it is linked to an order" },
         { status: 409 }
       );
     }
 
-    table.isActive = false;
-    await table.save();
+    await Table.deleteOne({ _id: table._id, restaurantId: user.restaurantId });
 
     return NextResponse.json({
       success: true,
-      message: "Table deactivated successfully",
-      data: table,
+      message: "Table removed successfully",
     });
   } catch (error) {
     console.error("Deactivate table error:", error);
