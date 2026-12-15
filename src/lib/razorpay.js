@@ -1,0 +1,105 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import Payment from "@/models/Payment";
+import Subscription from "@/models/Subscription";
+import Restaurant from "@/models/Restaurant";
+
+export function getRazorpayCredentials() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) throw new Error("Razorpay is not configured");
+  return { keyId, keySecret };
+}
+
+export async function razorpayRequest(path, { method = "GET", body } = {}) {
+  const { keyId, keySecret } = getRazorpayCredentials();
+  const response = await fetch(`https://api.razorpay.com/v1/${path}`, {
+    method,
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    cache: "no-store",
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    const error = new Error(data.error?.description || "Razorpay request failed");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+export function verifyCheckoutSignature(orderId, paymentId, signature) {
+  const { keySecret } = getRazorpayCredentials();
+  const expected = createHmac("sha256", keySecret)
+    .update(`${orderId}|${paymentId}`)
+    .digest();
+  let actual;
+  try { actual = Buffer.from(signature, "hex"); } catch { return false; }
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+export function verifyWebhookSignature(rawBody, signature) {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret || !signature) return false;
+  const expected = createHmac("sha256", secret).update(rawBody).digest();
+  let actual;
+  try { actual = Buffer.from(signature, "hex"); } catch { return false; }
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+export async function activatePaidSubscription(payment) {
+  const alreadyApplied = await Subscription.exists({ paymentId: payment._id });
+  if (alreadyApplied) return;
+
+  const current = await Subscription.findOne({ restaurantId: payment.restaurantId }).sort({ createdAt: -1 });
+  const now = new Date();
+  const periodStart = current?.endDate && current.endDate > now ? current.endDate : now;
+  const periodEnd = new Date(periodStart);
+  periodEnd.setDate(periodEnd.getDate() + 30);
+
+  const subscriptionData = {
+    plan: "monthly",
+    status: "active",
+    amount: 299,
+    startDate: periodStart,
+    endDate: periodEnd,
+    trialEndsAt: null,
+    cancelledAt: null,
+    paymentId: payment._id,
+    paymentMethod: "online",
+  };
+
+  if (current) {
+    const claimed = await Subscription.findOneAndUpdate(
+      { _id: current._id, paymentId: { $ne: payment._id } },
+      { $set: subscriptionData },
+      { new: true, runValidators: true }
+    );
+    if (!claimed) return;
+  } else {
+    try {
+      await Subscription.create({ restaurantId: payment.restaurantId, ...subscriptionData });
+    } catch (error) {
+      // A concurrent webhook/checkout can create the same restaurant period.
+      if (error.code === 11000 || await Subscription.exists({ paymentId: payment._id })) return;
+      throw error;
+    }
+  }
+
+  await Restaurant.updateOne(
+    { _id: payment.restaurantId },
+    { $set: { subscriptionStatus: "active" } }
+  );
+}
+
+export async function markRazorpayPaymentPaid(payment, paymentId) {
+  const updated = await Payment.findOneAndUpdate(
+    { _id: payment._id, status: "pending" },
+    { $set: { status: "paid", transactionId: paymentId, paidAt: new Date() } },
+    { new: true }
+  );
+  if (updated) await activatePaidSubscription(updated);
+  return updated;
+}

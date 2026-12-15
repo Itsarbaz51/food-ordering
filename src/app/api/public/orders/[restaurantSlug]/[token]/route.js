@@ -1,0 +1,327 @@
+import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { randomBytes } from "crypto";
+
+import { connectDB } from "@/lib/db";
+import Restaurant from "@/models/Restaurant";
+import Category from "@/models/Category";
+import Product from "@/models/Product";
+import Customer from "@/models/Customer";
+import Order from "@/models/Order";
+import Payment from "@/models/Payment";
+
+import { createOrderSchema } from "@/validations/order.validation";
+
+export async function GET(request, { params }) {
+    try {
+        await connectDB();
+        const { restaurantSlug, token } = await params;
+
+        if (token !== "ready") {
+            return NextResponse.json(
+                { success: false, message: "Not found" },
+                { status: 404 }
+            );
+        }
+
+        const restaurant = await Restaurant.findOne({
+            slug: restaurantSlug,
+            isActive: true,
+            subscriptionStatus: { $in: ["trial", "active"] },
+        }).select("name");
+
+        if (!restaurant) {
+            return NextResponse.json(
+                { success: false, message: "Restaurant is unavailable" },
+                { status: 404 }
+            );
+        }
+
+        const orders = await Order.find({
+            restaurantId: restaurant._id,
+            orderStatus: "ready",
+        })
+            .select("orderNumber readyAt")
+            .sort({ readyAt: 1, createdAt: 1 })
+            .limit(50)
+            .lean();
+
+        return NextResponse.json({
+            success: true,
+            restaurantName: restaurant.name,
+            orders,
+        });
+    } catch (error) {
+        console.error("Public ready orders error:", error);
+        return NextResponse.json(
+            { success: false, message: "Unable to fetch ready orders" },
+            { status: 500 }
+        );
+    }
+}
+
+function generateOrderNumber() {
+    const date = new Date().toISOString().slice(2, 10).replaceAll("-", "");
+    const random = randomBytes(3).toString("hex").toUpperCase();
+
+    return `ORD-${date}-${random}`;
+}
+
+export async function POST(request, { params }) {
+    try {
+        await connectDB();
+
+        const { restaurantSlug, token } = await params;
+
+        if (token !== "web") {
+            return NextResponse.json(
+                { success: false, message: "Not found" },
+                { status: 404 }
+            );
+        }
+
+        const validation = createOrderSchema.safeParse(await request.json());
+
+        if (!validation.success) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "Invalid order details",
+                    errors: validation.error.flatten(),
+                },
+                { status: 400 }
+            );
+        }
+
+        const data = validation.data;
+
+        const restaurant = await Restaurant.findOne({
+            slug: restaurantSlug,
+            isActive: true,
+            subscriptionStatus: { $in: ["trial", "active"] },
+        });
+
+        if (!restaurant) {
+            return NextResponse.json(
+                { success: false, message: "Restaurant is unavailable" },
+                { status: 404 }
+            );
+        }
+
+        if (
+            data.paymentMethod === "online" &&
+            (!restaurant.paymentDetails?.upiEnabled ||
+                !restaurant.paymentDetails?.upiId ||
+                !restaurant.paymentDetails?.payeeName)
+        ) {
+            return NextResponse.json(
+                { success: false, message: "This restaurant has not enabled UPI payments" },
+                { status: 400 }
+            );
+        }
+
+        // Combine duplicate product IDs before calculating totals.
+        const quantityMap = new Map();
+
+        for (const item of data.items) {
+            if (!mongoose.isValidObjectId(item.productId)) {
+                return NextResponse.json(
+                    { success: false, message: "Invalid product ID" },
+                    { status: 400 }
+                );
+            }
+
+            const current = quantityMap.get(item.productId) || {
+                quantity: 0,
+                notes: item.notes,
+            };
+
+            current.quantity += item.quantity;
+
+            if (current.quantity > 50) {
+                return NextResponse.json(
+                    { success: false, message: "Maximum 50 units allowed per product" },
+                    { status: 400 }
+                );
+            }
+
+            quantityMap.set(item.productId, current);
+        }
+
+        const productIds = [...quantityMap.keys()];
+
+        // Only products belonging to this restaurant and active categories.
+        const products = await Product.find({
+            _id: { $in: productIds },
+            restaurantId: restaurant._id,
+            isActive: true,
+            isAvailable: true,
+        }).lean();
+
+        if (products.length !== productIds.length) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "One or more products are unavailable. Please refresh your cart.",
+                },
+                { status: 400 }
+            );
+        }
+
+        const categoryIds = [...new Set(
+            products.map((product) => String(product.categoryId))
+        )];
+
+        const activeCategories = await Category.find({
+            _id: { $in: categoryIds },
+            restaurantId: restaurant._id,
+            isActive: true,
+        }).select("_id").lean();
+
+        if (activeCategories.length !== categoryIds.length) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "One or more product categories are unavailable",
+                },
+                { status: 400 }
+            );
+        }
+
+        // Calculate prices exclusively from database records.
+        let subtotal = 0;
+        let estimatedPreparationTime = 0;
+
+        const orderItems = products.map((product) => {
+            const cartItem = quantityMap.get(String(product._id));
+            const unitPrice = product.discountPrice ?? product.price;
+            const itemTotal = unitPrice * cartItem.quantity;
+
+            subtotal += itemTotal;
+            estimatedPreparationTime = Math.max(
+                estimatedPreparationTime,
+                product.preparationTime || 0
+            );
+
+            return {
+                productId: product._id,
+                name: product.name,
+                price: unitPrice,
+                quantity: cartItem.quantity,
+                image: product.image || "",
+                notes: cartItem.notes,
+                total: itemTotal,
+            };
+        });
+
+        subtotal = Math.round(subtotal * 100) / 100;
+
+        const taxRate = restaurant.taxPercentage || 0;
+        const taxAmount = Math.round(subtotal * taxRate) / 100;
+        const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+
+        // Create or update the restaurant's customer record.
+        const customer = await Customer.findOneAndUpdate(
+            {
+                restaurantId: restaurant._id,
+                phone: data.customerPhone,
+            },
+            {
+                $set: {
+                    name: data.customerName,
+                    isActive: true,
+                },
+                $setOnInsert: {
+                    restaurantId: restaurant._id,
+                    phone: data.customerPhone,
+                },
+            },
+            {
+                new: true,
+                upsert: true,
+                runValidators: true,
+                setDefaultsOnInsert: false,
+            }
+        );
+
+        const order = await Order.create({
+            restaurantId: restaurant._id,
+            customerId: customer._id,
+
+            orderNumber: generateOrderNumber(),
+            trackingToken: randomBytes(24).toString("hex"),
+
+            customerName: data.customerName,
+            customerPhone: data.customerPhone,
+
+            items: orderItems,
+
+            subtotal,
+            taxAmount,
+            discountAmount: 0,
+            totalAmount,
+
+            paymentMethod: data.paymentMethod,
+            paymentStatus: "pending",
+            orderStatus: "pending",
+
+            estimatedPreparationTime,
+            specialInstructions: data.specialInstructions,
+        });
+
+        await Payment.create({
+            restaurantId: restaurant._id,
+            orderId: order._id,
+            customerId: customer._id,
+            amount: totalAmount,
+            currency: restaurant.currency || "INR",
+            method: data.paymentMethod,
+            status: "pending",
+            receiverUpiId: data.paymentMethod === "online" ? restaurant.paymentDetails.upiId : "",
+            receiverName: data.paymentMethod === "online" ? restaurant.paymentDetails.payeeName : "",
+            notes: data.paymentMethod === "online" ? "UPI transfer awaiting restaurant confirmation" : "Payment collected at restaurant",
+        });
+
+        await Customer.updateOne(
+            { _id: customer._id, restaurantId: restaurant._id },
+            { $inc: { totalOrders: 1, totalSpent: totalAmount } }
+        );
+
+        return NextResponse.json(
+            {
+                success: true,
+                message: "Order placed successfully",
+                data: {
+                    orderId: order._id,
+                    orderNumber: order.orderNumber,
+                    orderStatus: order.orderStatus,
+                    paymentStatus: order.paymentStatus,
+                    paymentMethod: order.paymentMethod,
+                    items: order.items,
+                    subtotal: order.subtotal,
+                    taxAmount: order.taxAmount,
+                    totalAmount: order.totalAmount,
+                    estimatedPreparationTime: order.estimatedPreparationTime,
+                    trackingToken: order.trackingToken,
+                    tableName: "Pickup",
+                    restaurantName: restaurant.name,
+                },
+            },
+            { status: 201 }
+        );
+    } catch (error) {
+        console.error("Create public order error:", error);
+
+        if (error.code === 11000) {
+            return NextResponse.json(
+                { success: false, message: "Order number conflict. Please retry." },
+                { status: 409 }
+            );
+        }
+
+        return NextResponse.json(
+            { success: false, message: "Unable to place order. Please try again." },
+            { status: 500 }
+        );
+    }
+}
