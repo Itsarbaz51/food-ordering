@@ -170,7 +170,7 @@ export default function KitchenDashboard() {
                       #{order.orderNumber}
                     </h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      {order.orderType === "delivery" ? "Delivery" : order.orderType === "takeaway" ? "Takeaway" : table ? `${table.tableName} · Table ${table.tableNumber}` : "Dine-in"}
+                      {order.orderType === "delivery" ? "Delivery" : order.orderType === "takeaway" || (order.orderType === "dine_in" && !table) ? "Takeaway" : table ? `${table.tableName} · Table ${table.tableNumber}` : "Takeaway"}
                     </p>
                   </div>
 

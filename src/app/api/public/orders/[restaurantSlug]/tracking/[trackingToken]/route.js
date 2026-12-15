@@ -40,7 +40,7 @@ export async function GET(request, { params }) {
       order: {
         id: order._id,
         orderNumber: order.orderNumber,
-        orderType: order.orderType,
+        orderType: order.orderType === "dine_in" && !order.tableId ? "takeaway" : order.orderType,
         deliveryAddress: order.deliveryAddress,
         items: order.items,
         subtotal: order.subtotal,
@@ -59,7 +59,7 @@ export async function GET(request, { params }) {
         preparingAt: order.preparingAt,
         readyAt: order.readyAt,
         completedAt: order.completedAt,
-        tableName: order.tableId?.tableName || `Table ${order.tableId?.tableNumber || ""}`.trim(),
+        tableName: order.tableId ? order.tableId.tableName || `Table ${order.tableId.tableNumber || ""}`.trim() : "",
         tableNumber: order.tableId?.tableNumber || "",
         restaurant,
       },

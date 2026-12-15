@@ -411,7 +411,13 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "" }
                   "restaurant-cart",
                   JSON.stringify(cart)
                 );
-                window.location.href = `/r/${encodeURIComponent(restaurantSlug)}/checkout?table=${encodeURIComponent(tableNumber)}`;
+                const checkoutUrl = new URL(
+                  `/r/${encodeURIComponent(restaurantSlug)}/checkout`,
+                  window.location.origin
+                );
+                const selectedTable = String(tableNumber || "").trim();
+                if (selectedTable) checkoutUrl.searchParams.set("table", selectedTable);
+                window.location.href = `${checkoutUrl.pathname}${checkoutUrl.search}`;
               }}
               className="mt-6 w-full rounded-xl bg-orange-600 py-3 font-semibold text-white"
             >

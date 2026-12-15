@@ -1,8 +1,31 @@
+
+import { Suspense } from "react";
 import CheckoutForm from "@/components/cart/CheckoutForm";
 
-export default async function RestaurantCheckoutPage({ params, searchParams }) {
-  const { restaurantSlug } = await params;
-  const query = await searchParams;
+export const instant = false;
 
-  return <CheckoutForm restaurantSlug={restaurantSlug} initialTableNumber={query?.table || ""} />;
+function CheckoutLoading() {
+  return <div className="p-6 text-center">Loading checkout...</div>;
+}
+
+async function CheckoutContent({ params, searchParams }) {
+  const [{ restaurantSlug }, query] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+
+  return (
+    <CheckoutForm
+      restaurantSlug={restaurantSlug}
+      initialTableNumber={query?.table || ""}
+    />
+  );
+}
+
+export default function RestaurantCheckoutPage(props) {
+  return (
+    <Suspense fallback={<CheckoutLoading />}>
+      <CheckoutContent {...props} />
+    </Suspense>
+  );
 }

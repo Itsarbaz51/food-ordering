@@ -11,6 +11,8 @@ import {
   Smartphone,
 } from "lucide-react";
 
+export const instant = false;
+
 const features = [
   {
     icon: MenuSquare,

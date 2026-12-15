@@ -1,5 +1,7 @@
 import CustomerMenu from "@/components/menu/CustomerMenu";
 
+export const instant = false;
+
 export default async function RestaurantMenuPage({ params, searchParams }) {
   const { restaurantSlug } = await params;
   const query = await searchParams;

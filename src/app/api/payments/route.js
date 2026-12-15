@@ -10,7 +10,7 @@ export async function GET(request) {
     // Subscription payments have no orderId and belong only in subscription history.
     const filter = { restaurantId: user.restaurantId, orderId: { $ne: null } };
     if (["pending", "paid", "failed", "refunded"].includes(params.get("status"))) filter.status = params.get("status");
-    const payments = await Payment.find(filter).populate("orderId", "orderNumber customerName customerPhone items subtotal taxAmount discountAmount totalAmount createdAt").sort({ createdAt: -1 }).limit(200).lean();
+    const payments = await Payment.find(filter).populate({ path: "orderId", select: "restaurantId orderNumber customerName customerPhone items subtotal taxAmount discountAmount totalAmount createdAt", populate: { path: "restaurantId", select: "name" } }).sort({ createdAt: -1 }).limit(200).lean();
     return NextResponse.json({ success: true, data: payments });
   } catch (error) {
     console.error("Get payments error:", error);

@@ -9,6 +9,8 @@ import Order from "@/models/Order";
 import Subscription from "@/models/Subscription";
 import AdminNavigation from "@/components/admin/AdminNavigation";
 
+export const instant = false;
+
 export default async function AdminDashboardPage() {
   const auth = await getAuthUser();
   if (!auth?.userId) redirect("/admin/login");
