@@ -32,6 +32,7 @@ export default function KitchenDashboard() {
   const [filter, setFilter] = useState("active");
   const [error, setError] = useState("");
   const [clock, setClock] = useState(() => Date.now());
+  const [selectedOrders, setSelectedOrders] = useState([]);
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -47,6 +48,7 @@ export default function KitchenDashboard() {
       }
 
       setOrders(data.orders || []);
+      setSelectedOrders((current) => current.filter((id) => (data.orders || []).some((order) => order._id === id)));
       setError("");
     } catch (err) {
       setError(err.message || "Something went wrong");
@@ -93,6 +95,33 @@ export default function KitchenDashboard() {
     }
   };
 
+  const deleteOrder = async (orderId) => {
+    const response = await fetch(`/api/kitchen/orders/${orderId}`, { method: "DELETE" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Unable to delete order");
+  };
+
+  const bulkUpdate = async (orderStatus) => {
+    if (!selectedOrders.length) return;
+    if (orderStatus === "cancelled" && !window.confirm(`Reject ${selectedOrders.length} selected order(s)?`)) return;
+    for (const orderId of selectedOrders) await updateStatus(orderId, orderStatus);
+    setSelectedOrders([]);
+  };
+
+  const bulkDelete = async () => {
+    if (!selectedOrders.length || !window.confirm(`Permanently delete ${selectedOrders.length} pending order(s)?`)) return;
+    try {
+      setUpdatingId("bulk-delete");
+      for (const orderId of selectedOrders) await deleteOrder(orderId);
+      setSelectedOrders([]);
+      await fetchOrders();
+    } catch (err) { alert(err.message || "Unable to delete orders"); }
+    finally { setUpdatingId(null); }
+  };
+
+  const selectableOrders = orders.filter((order) => order.orderStatus === "pending");
+  const allSelected = selectableOrders.length > 0 && selectableOrders.every((order) => selectedOrders.includes(order._id));
+
   return (
     <main className="space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -128,13 +157,18 @@ export default function KitchenDashboard() {
           {orders.length} order(s)
         </p>
 
+        <div className="flex flex-wrap items-center gap-2">
+        {selectedOrders.length > 0 && <><button type="button" onClick={() => bulkUpdate("confirmed")} className="rounded-lg bg-[#202219] px-3 py-2 text-sm font-bold text-white">Accept selected</button><button type="button" onClick={bulkDelete} className="rounded-lg bg-red-600 px-3 py-2 text-sm font-bold text-white">Delete selected</button></>}
         <button
           onClick={fetchOrders}
           className="rounded-lg border bg-white px-3 py-2 text-sm hover:bg-gray-50"
         >
           Refresh
         </button>
+        </div>
       </div>
+
+      {selectableOrders.length > 0 && <label className="flex items-center gap-2 text-sm font-semibold text-gray-600"><input type="checkbox" checked={allSelected} onChange={(event) => setSelectedOrders(event.target.checked ? selectableOrders.map((order) => order._id) : [])} /> Select all new/accepted orders</label>}
 
       {error && (
         <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
@@ -166,6 +200,7 @@ export default function KitchenDashboard() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
+                    {selectableOrders.some((item) => item._id === order._id) && <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-gray-500"><input type="checkbox" checked={selectedOrders.includes(order._id)} onChange={(event) => setSelectedOrders((current) => event.target.checked ? [...new Set([...current, order._id])] : current.filter((id) => id !== order._id))} /> Select</label>}
                     <h2 className="text-lg font-bold">
                       #{order.orderNumber}
                     </h2>
@@ -241,6 +276,7 @@ export default function KitchenDashboard() {
                         : action.label}
                     </button>
                   ))}
+                  {order.orderStatus === "pending" && <button type="button" disabled={updatingId === order._id} onClick={async () => { if (!window.confirm("Permanently delete this pending order?")) return; try { setUpdatingId(order._id); await deleteOrder(order._id); await fetchOrders(); } catch (err) { alert(err.message || "Unable to delete order"); } finally { setUpdatingId(null); } }} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 disabled:opacity-50">Delete</button>}
                 </div>
 
                 {order.createdAt && (

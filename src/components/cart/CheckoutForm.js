@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
-export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }) {
+export default function CheckoutForm({ restaurantSlug, initialTableNumber = "", initialQrToken = "" }) {
   const [cart, setCart] = useState([]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -78,6 +80,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
             customerPhone,
             orderType,
             ...(orderType === "dine_in" ? { tableNumber } : {}),
+            ...(orderType === "dine_in" ? { qrToken: initialQrToken } : {}),
             ...(orderType === "delivery" ? { deliveryAddress: deliveryAddress.trim() } : {}),
             specialInstructions,
             paymentMethod,
@@ -107,15 +110,17 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="mx-auto max-w-xl rounded-2xl bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold">Checkout</h1>
-        <p className="mt-1 text-sm text-gray-500">
+    <main className="min-h-screen bg-[#fffaf3] px-4 py-8 text-[#202219] sm:py-12">
+      <div className="checkout-card relative mx-auto max-w-xl rounded-[2rem] border border-[#eee5d7] bg-white p-5 shadow-[0_18px_55px_rgba(32,34,25,.08)] sm:p-8">
+        <div className="checkout-orbit checkout-orbit-one" aria-hidden="true">✦</div><div className="checkout-orbit checkout-orbit-two" aria-hidden="true">🍽</div>
+        <Link href={`/r/${encodeURIComponent(restaurantSlug)}`} className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#e5dfd4] px-3 py-2 text-sm font-bold text-[#56584e] transition hover:-translate-x-0.5 hover:border-[#e9582a] hover:text-[#e9582a]"><ArrowLeft size={16} /> Back to menu</Link>
+        <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#e9582a]">Almost there</p><h1 className="mt-2 text-3xl font-black">Checkout</h1>
+        <p className="mt-1 text-sm text-[#73746a]">
           Enter your details to place your food order.
-        </p>
+        </p></div>
 
-        <div className="mt-6 rounded-xl bg-gray-50 p-4">
-          <h2 className="font-semibold">Order summary</h2>
+        <div className="checkout-summary rounded-2xl border border-[#eee5d7] bg-[#faf8f3] p-4">
+          <h2 className="font-black">Order summary</h2>
 
           {cart.length === 0 ? (
             <p className="mt-3 text-sm text-gray-500">
@@ -126,7 +131,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
               {cart.map((item) => (
                 <div
                   key={item.productId}
-                  className="flex justify-between gap-3 text-sm"
+                    className="flex justify-between gap-3 border-b border-[#eee5d7] pb-2 text-sm last:border-0 last:pb-0"
                 >
                   <span>
                     {item.name} × {item.quantity}
@@ -141,15 +146,15 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div className="rounded-xl border border-orange-100 bg-orange-50 p-4 text-sm text-orange-800">
-            <p className="font-semibold">How would you like your order?</p>
+          <div className="rounded-2xl border border-[#f0d8bd] bg-[#fff7e7] p-4 text-sm text-[#77551b]">
+            <p className="font-black">How would you like your order?</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {orderOptions.map(([value, label]) => <label key={value} className={`cursor-pointer rounded-lg border px-3 py-2 text-center text-sm font-semibold ${orderType === value ? "border-orange-500 bg-white" : "border-orange-100"}`}><input type="radio" name="orderType" value={value} checked={orderType === value} onChange={() => setOrderType(value)} className="sr-only" />{label}</label>)}
+              {orderOptions.map(([value, label]) => <label key={value} className={`cursor-pointer rounded-xl border px-3 py-3 text-center text-sm font-bold transition ${orderType === value ? "border-[#e9582a] bg-white text-[#e9582a] shadow-sm" : "border-[#f0d8bd] hover:bg-white"}`}><input type="radio" name="orderType" value={value} checked={orderType === value} onChange={() => setOrderType(value)} className="sr-only" />{label}</label>)}
             </div>
             {orderType === "dine_in" && <p className="mt-3 text-xs">{tableNumber ? `Table ${tableNumber} selected from QR code.` : "Scan a table QR code to order dine-in."}</p>}
           </div>
 
-          {orderType === "delivery" && <div><label className="mb-1 block text-sm font-medium">Delivery address</label><textarea required maxLength={300} rows={3} value={deliveryAddress} onChange={(event) => setDeliveryAddress(event.target.value)} placeholder="House/flat, street, area, city" className="w-full rounded-lg border px-4 py-3 outline-none focus:border-orange-500" /></div>}
+          {orderType === "delivery" && <div><label className="mb-1 block text-sm font-bold text-[#56584e]">Delivery address</label><textarea required maxLength={300} rows={3} value={deliveryAddress} onChange={(event) => setDeliveryAddress(event.target.value)} placeholder="House/flat, street, area, city" className="w-full rounded-xl border border-[#e5dfd4] px-4 py-3 outline-none transition focus:border-[#e9582a] focus:ring-4 focus:ring-[#e9582a]/10" /></div>}
 
           <div>
             <label className="mb-1 block text-sm font-medium">
@@ -162,7 +167,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
               value={customerName}
               onChange={(event) => setCustomerName(event.target.value)}
               placeholder="Enter your name"
-              className="w-full rounded-lg border px-4 py-3 outline-none focus:border-orange-500"
+              className="w-full rounded-xl border border-[#e5dfd4] px-4 py-3 outline-none transition focus:border-[#e9582a] focus:ring-4 focus:ring-[#e9582a]/10"
             />
           </div>
 
@@ -180,7 +185,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
                 setCustomerPhone(event.target.value.replace(/\D/g, "").slice(0, 10))
               }
               placeholder="10-digit mobile number"
-              className="w-full rounded-lg border px-4 py-3 outline-none focus:border-orange-500"
+              className="w-full rounded-xl border border-[#e5dfd4] px-4 py-3 outline-none transition focus:border-[#e9582a] focus:ring-4 focus:ring-[#e9582a]/10"
             />
           </div>
 
@@ -196,12 +201,12 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
                 setSpecialInstructions(event.target.value)
               }
               placeholder="Less spicy, no onion, etc."
-              className="w-full rounded-lg border px-4 py-3 outline-none focus:border-orange-500"
+              className="w-full rounded-xl border border-[#e5dfd4] px-4 py-3 outline-none transition focus:border-[#e9582a] focus:ring-4 focus:ring-[#e9582a]/10"
             />
           </div>
 
-          <div className="rounded-xl border p-4">
-            <p className="font-semibold">Payment method</p>
+          <div className="rounded-2xl border border-[#eee5d7] bg-white p-4">
+            <p className="font-black">Payment method</p>
             <label className="mt-3 flex items-center gap-3 text-sm">
               <input
                 type="radio"
@@ -229,7 +234,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
           </div>
 
           {error && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+            <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
               {error}
             </p>
           )}
@@ -237,7 +242,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "" }
           <button
             type="submit"
             disabled={loading || cart.length === 0}
-            className="w-full rounded-xl bg-orange-600 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-[#e9582a] py-3.5 font-black text-white shadow-lg shadow-[#e9582a]/20 transition hover:-translate-y-0.5 hover:bg-[#cf4821] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Placing order..." : "Place Order"}
           </button>

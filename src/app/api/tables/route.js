@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { connectDB } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 import User from "@/models/User";
 import Restaurant from "@/models/Restaurant";
 import Table from "@/models/Table";
 import { createTableSchema } from "@/validations/table.validation";
+import { createTableQrToken } from "@/lib/table-qr";
 
 async function getOwner(auth) {
     if (!auth?.userId) return null;
@@ -49,14 +51,17 @@ export async function GET(request) {
         if (status === "active") filter.isActive = true;
         if (status === "inactive") filter.isActive = false;
 
-        const tables = await Table.find(filter)
+        const legacyTables = await Table.find(filter).select("_id qrSecret").lean();
+        await Promise.all(legacyTables.filter((table) => !table.qrSecret).map((table) => Table.updateOne({ _id: table._id }, { $set: { qrSecret: randomBytes(24).toString("hex") } })));
+        const tables = await Table.find(filter).select("+qrSecret")
             .sort({ tableNumber: 1 })
             .lean();
+        const safeTables = tables.map((table) => ({ ...table, qrToken: createTableQrToken(table), qrSecret: undefined }));
         const restaurant = await Restaurant.findById(user.restaurantId).select("name slug").lean();
 
         return NextResponse.json({
             success: true,
-            data: tables,
+            data: safeTables,
             restaurant,
         });
     } catch (error) {

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { randomBytes } from "node:crypto";
 
 const tableSchema = new mongoose.Schema(
   {
@@ -30,6 +31,12 @@ const tableSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    qrSecret: {
+      type: String,
+      default: () => randomBytes(24).toString("hex"),
+      select: false,
     },
 
     status: {

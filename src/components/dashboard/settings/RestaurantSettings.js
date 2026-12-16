@@ -92,6 +92,7 @@ export default function RestaurantSettings() {
     finally { setSaving(false); }
   }
 
+
   const inputClass = "mt-1.5 w-full rounded-xl border border-[#e5dfd4] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#e9582a]";
   const labelClass = "block text-sm font-semibold text-[#56584e]";
 
@@ -121,6 +122,11 @@ export default function RestaurantSettings() {
               <label className={labelClass}>Contact email<input type="email" value={form.email} onChange={(e) => setField("email", e.target.value)} className={inputClass} /></label>
             </div>
           </section>
+
+          {false && <section className="rounded-2xl border border-[#eee5d7] bg-white p-5 sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-black text-[#202219]">Customer menu slider</h2><p className="mt-1 text-sm text-[#89877e]">Upload up to 5 banners. Their order controls the slider order shown to customers.</p></div><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#e9582a] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#cf4821]"><Upload size={16} />{uploadingSlides ? "Uploading..." : `Add slides (${slides.length}/5)`}<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploadingSlides || slides.length >= 5} onChange={uploadSlides} className="hidden" /></label></div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{slides.map((slide, index) => <div key={slide.fileId} className="overflow-hidden rounded-2xl border border-[#eee5d7] bg-[#faf8f3]"><img src={slide.url} alt={`Slider ${index + 1}`} className="h-32 w-full object-cover" /><div className="flex items-center justify-between gap-2 p-3"><span className="inline-flex items-center gap-1 text-xs font-bold text-[#73746a]"><GripVertical size={14} /> Slide {index + 1}</span><div className="flex gap-1"><button type="button" onClick={() => moveSlide(index, -1)} disabled={index === 0} className="rounded-lg border px-2 py-1 text-xs disabled:opacity-30">←</button><button type="button" onClick={() => moveSlide(index, 1)} disabled={index === slides.length - 1} className="rounded-lg border px-2 py-1 text-xs disabled:opacity-30">→</button><button type="button" onClick={() => removeSlide(index)} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50" aria-label={`Remove slide ${index + 1}`}><Trash2 size={15} /></button></div></div></div>)}</div>
+          </section>}
 
           <section className="rounded-2xl border border-[#eee5d7] bg-white p-5 sm:p-7">
             <h2 className="text-lg font-black text-[#202219]">UPI payment receiver</h2>

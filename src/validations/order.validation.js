@@ -8,6 +8,7 @@ export const createOrderSchema = z.object({
   ),
   orderType: z.enum(["dine_in", "takeaway", "delivery"]).default("dine_in"),
   tableNumber: z.string().trim().min(1).max(20).optional(),
+  qrToken: z.string().length(64).optional(),
   deliveryAddress: z.string().trim().max(300).optional().default(""),
   items: z.array(
     z.object({
@@ -21,6 +22,9 @@ export const createOrderSchema = z.object({
 }).strict().superRefine((data, context) => {
   if (data.orderType === "dine_in" && !data.tableNumber) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["tableNumber"], message: "Table QR is required for dine-in orders" });
+  }
+  if (data.orderType === "dine_in" && !data.qrToken) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["qrToken"], message: "A valid table QR code is required" });
   }
   if (data.orderType === "delivery" && !data.deliveryAddress) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["deliveryAddress"], message: "Delivery address is required" });

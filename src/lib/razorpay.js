@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import Payment from "@/models/Payment";
 import Subscription from "@/models/Subscription";
 import Restaurant from "@/models/Restaurant";
+import PlatformSetting from "@/models/PlatformSetting";
 
 export function getRazorpayCredentials() {
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -10,12 +11,13 @@ export function getRazorpayCredentials() {
   return { keyId, keySecret };
 }
 
-export function calculateSubscriptionPricing(months = 1) {
-  const baseAmount = 299 * months;
-  const tax = baseAmount * 0.02;
-  const gst = tax * 0.18;
+export async function calculateSubscriptionPricing(months = 1) {
+  const settings = await PlatformSetting.findOne({ key: "billing" }).lean();
+  const baseAmount = Number(settings?.subscriptionBaseAmount ?? 299) * months;
+  const tax = baseAmount * (Number(settings?.subscriptionTaxPercent ?? 2) / 100);
+  const gst = tax * (Number(settings?.subscriptionGstPercent ?? 18) / 100);
   const total = Math.round((baseAmount + tax + gst) * 100) / 100;
-  return { baseAmount, tax, gst, total };
+  return { baseAmount, tax, gst, total, taxPercent: Number(settings?.subscriptionTaxPercent ?? 2), gstPercent: Number(settings?.subscriptionGstPercent ?? 18), monthlyAmount: Number(settings?.subscriptionBaseAmount ?? 299) };
 }
 
 export async function razorpayRequest(path, { method = "GET", body } = {}) {

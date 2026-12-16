@@ -63,7 +63,7 @@ export default function TableManager() {
 
   async function showQr(table) {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
-    const link = `${baseUrl.replace(/\/$/, "")}/r/${restaurant?.slug || ""}?table=${encodeURIComponent(table.tableNumber)}`;
+    const link = `${baseUrl.replace(/\/$/, "")}/r/${restaurant?.slug || ""}?table=${encodeURIComponent(table.tableNumber)}&qr=${encodeURIComponent(table.qrToken || "")}`;
     const qrDataUrl = await QRCode.toDataURL(link, { width: 720, margin: 2, errorCorrectionLevel: "H", color: { dark: "#202219", light: "#ffffff" } });
     const canvas = document.createElement("canvas");
     canvas.width = 820;

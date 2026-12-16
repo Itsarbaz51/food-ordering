@@ -51,6 +51,70 @@ textarea::placeholder {
   animation-play-state: paused;
 }
 
+@keyframes tracking-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-10px) rotate(4deg); }
+}
+@keyframes tracking-pulse {
+  0%, 100% { transform: scale(.92); opacity: .35; }
+  50% { transform: scale(1.08); opacity: .65; }
+}
+.tracking-float { animation: tracking-float 4s ease-in-out infinite; }
+.tracking-pulse { animation: tracking-pulse 3s ease-in-out infinite; }
+
+@keyframes tracking-status-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(233, 88, 42, .35); }
+  50% { box-shadow: 0 0 0 9px rgba(233, 88, 42, 0); }
+}
+.tracking-status-pulse { animation: tracking-status-pulse 1.8s ease-out infinite; }
+
+@keyframes menu-rise {
+  from { opacity: 0; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.menu-rise { animation: menu-rise .55s ease both; }
+.menu-grid > .menu-rise:nth-child(2) { animation-delay: .06s; }
+.menu-grid > .menu-rise:nth-child(3) { animation-delay: .12s; }
+.menu-grid > .menu-rise:nth-child(4) { animation-delay: .18s; }
+
+@keyframes cart-pop {
+  0% { transform: translateY(12px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.cart-bar { animation: cart-pop .35s ease-out both; }
+.cart-sheet { animation: cart-pop .28s ease-out both; }
+.checkout-card { animation: cart-pop .4s ease-out both; }
+.checkout-card { perspective: 1200px; }
+.restaurant-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 82% 20%, rgba(233,88,42,.22), transparent 28%), radial-gradient(circle at 70% 100%, rgba(255,173,143,.1), transparent 32%); }
+.restaurant-hero::after { content: ""; position: absolute; right: -8%; top: -45%; height: 420px; width: 420px; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; transform: rotate(18deg); box-shadow: 0 0 0 24px rgba(255,255,255,.025), 0 0 0 48px rgba(255,255,255,.018); pointer-events: none; }
+.restaurant-hero-content { z-index: 1; }
+.checkout-summary { transform: translateZ(0) rotateX(0deg); transition: transform .35s ease, box-shadow .35s ease; }
+.checkout-summary:hover { transform: translateY(-3px) rotateX(2deg); box-shadow: 0 14px 28px rgba(32,34,25,.08); }
+.checkout-orbit { position: absolute; z-index: 2; display: grid; place-items: center; pointer-events: none; border-radius: 999px; box-shadow: 0 10px 25px rgba(32,34,25,.16); }
+.checkout-orbit-one { right: -14px; top: 58px; height: 42px; width: 42px; background: #e9582a; color: white; animation: checkout-float 3.6s ease-in-out infinite; }
+.checkout-orbit-two { left: -15px; top: 145px; height: 48px; width: 48px; background: #fff2d9; font-size: 22px; animation: checkout-float 4.5s ease-in-out .4s infinite reverse; }
+@keyframes checkout-float { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(0, -12px, 14px) rotate(12deg); } }
+.menu-3d-card { perspective: 900px; transform-style: preserve-3d; }
+.menu-3d-card:hover { transform: translateY(-6px) rotateX(1deg) rotateY(-1deg); box-shadow: 0 18px 34px rgba(32,34,25,.13); }
+.menu-3d-card img { transition: transform .55s cubic-bezier(.2,.8,.2,1), filter .55s ease; }
+.menu-3d-card:hover img { transform: scale(1.08) translateZ(12px); filter: saturate(1.08); }
+.add-to-cart-btn { animation: add-button-in .5s ease both; transform-origin: center; }
+.add-to-cart-btn:hover { animation: add-button-pop .7s ease-in-out infinite alternate; }
+@keyframes add-button-in { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes add-button-pop { from { transform: translateZ(0) scale(1); } to { transform: translateZ(8px) scale(1.04); } }
+.no-products-state { animation: empty-state-in .5s ease both; }
+.no-products-icon { animation: empty-icon-float 3s ease-in-out infinite; }
+@keyframes empty-state-in { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes empty-icon-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-bar, .cart-sheet, .checkout-card, .checkout-orbit { animation: none; }
+  .checkout-summary, .menu-3d-card img { transition: none; }
+  .menu-3d-card:hover { transform: none; }
+  .add-to-cart-btn { animation: none; }
+  .no-products-state, .no-products-icon { animation: none; }
+}
+
 @media print {
   body * {
     visibility: hidden !important;

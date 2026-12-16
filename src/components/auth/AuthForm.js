@@ -12,6 +12,28 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [otpExpiresAt, setOtpExpiresAt] = useState(0);
+  const [resendingOtp, setResendingOtp] = useState(false);
+
+  async function resendOtp() {
+    setResendingOtp(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/forgot-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: email }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Unable to resend code");
+      setOtp("");
+      setOtpExpiresAt(Date.now() + 300000);
+    } catch (err) {
+      setError(err.message || "Unable to resend code");
+    } finally {
+      setResendingOtp(false);
+    }
+  }
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -21,13 +43,21 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
     setLoading(true);
 
     try {
+      if (forgotMode) {
+        const response = await fetch(otpSent ? "/api/auth/reset-password" : "/api/auth/forgot-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(otpSent ? { identifier: email, otp, password: resetPassword } : { identifier: email }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || "Unable to continue");
+        if (!otpSent) { setOtpSent(true); setOtpExpiresAt(Date.now() + 300000); }
+        else { setForgotMode(false); setOtpSent(false); setOtp(""); setResetPassword(""); }
+        return;
+      }
       const response = await fetch(isSignup ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           isSignup
             ? { name, restaurantName, email, phone, password }
-            : { email, password, portal }
+            : { identifier: email, password, portal }
         ),
       });
       const result = await response.json();
@@ -86,25 +116,32 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
                 </label>
               </>
             )}
-            <label className="block text-sm font-bold text-[#34362d]">Email address
-              <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><Mail size={18} className="text-[#89877e]" /><input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@restaurant.com" className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /></span>
+            <label className="block text-sm font-bold text-[#34362d]">{isSignup ? "Email address" : "Email or phone"}
+              <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><Mail size={18} className="text-[#89877e]" /><input type={isSignup ? "email" : "text"} required autoComplete={isSignup ? "email" : "username"} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={isSignup ? "you@restaurant.com" : "you@restaurant.com or 9876543210"} className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /></span>
             </label>
             {isSignup && (
               <label className="block text-sm font-bold text-[#34362d]">Mobile number
                 <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><span className="border-r border-[#e5dfd4] pr-3 text-sm font-semibold text-[#73746a]">+91</span><input type="tel" required inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="98765 43210" className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /></span>
               </label>
             )}
-            <label className="block text-sm font-bold text-[#34362d]">Password
+            {!forgotMode && <label className="block text-sm font-bold text-[#34362d]">Password
               <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><LockKeyhole size={18} className="shrink-0 text-[#89877e]" /><input type={showPassword ? "text" : "password"} required minLength={isSignup ? 8 : 1} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignup ? "At least 8 characters" : "Enter your password"} className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} className="shrink-0 rounded-lg p-1.5 text-[#89877e] transition hover:bg-[#f1ece2] hover:text-[#202219]"><span className="sr-only">{showPassword ? "Hide password" : "Show password"}</span>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span>
-            </label>
+            </label>}
+            {forgotMode && otpSent && <><label className="block text-sm font-bold text-[#34362d]">Verification code
+              <span className="mt-1.5 flex items-center rounded-xl border border-[#e9582a] bg-[#fffaf3] px-3"><input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" className="w-full bg-transparent py-3.5 text-center text-2xl font-black tracking-[.55em] outline-none" /></span>
+            </label><label className="block text-sm font-bold text-[#34362d]">New password
+              <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3"><LockKeyhole size={18} className="text-[#89877e]" /><input required minLength={8} type={showPassword ? "text" : "password"} value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} placeholder="At least 8 characters" className="w-full bg-transparent py-3.5 outline-none" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} className="p-1.5 text-[#89877e]">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span>
+            </label><div className="flex items-center justify-between rounded-xl bg-[#fff2d9] p-3 text-sm font-bold text-[#77551b]"><span>Code valid for 5 minutes.</span><button type="button" onClick={resendOtp} disabled={resendingOtp} className="text-[#e9582a] underline disabled:opacity-50">{resendingOtp ? "Sending..." : "Send OTP again"}</button></div></>}
 
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
             <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#e9582a] px-5 py-4 font-bold text-white transition hover:bg-[#cf4821] disabled:cursor-wait disabled:opacity-60">
-              {loading ? "Please wait…" : isSignup ? "Create restaurant account" : "Sign in"} {!loading && <ArrowRight className="ml-1 inline" size={17} />}
+              {loading ? "Please wait…" : forgotMode ? (otpSent ? "Reset password" : "Send verification code") : isSignup ? "Create restaurant account" : "Sign in"} {!loading && <ArrowRight className="ml-1 inline" size={17} />}
             </button>
           </form>
 
-          {portal === "admin" ? (
+          {!isSignup && !forgotMode && <button type="button" onClick={() => { setForgotMode(true); setError(""); }} className="mt-5 w-full text-center text-sm font-bold text-[#e9582a] hover:underline">Forgot password?</button>}
+          {forgotMode && <button type="button" onClick={() => { setForgotMode(false); setOtpSent(false); setError(""); }} className="mt-5 w-full text-center text-sm font-bold text-[#73746a] hover:text-[#202219]">Back to sign in</button>}
+          {!forgotMode && portal === "admin" ? (
             <p className="mt-6 rounded-xl bg-[#f1ece2] p-4 text-sm leading-6 text-[#73746a]">Admin accounts are created by the platform administrator. Restaurant owners can <Link href="/login" className="font-bold text-[#e9582a]">sign in here</Link>.</p>
           ) : (
             <p className="mt-6 text-center text-sm text-[#73746a]">

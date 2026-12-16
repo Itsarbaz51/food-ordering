@@ -12,6 +12,7 @@ import Payment from "@/models/Payment";
 import Table from "@/models/Table";
 
 import { createOrderSchema } from "@/validations/order.validation";
+import { verifyTableQrToken } from "@/lib/table-qr";
 
 export async function GET(request, { params }) {
     try {
@@ -110,11 +111,14 @@ export async function POST(request, { params }) {
         }
 
         const table = data.orderType === "dine_in"
-            ? await Table.findOne({ restaurantId: restaurant._id, tableNumber: data.tableNumber, isActive: true }).select("_id").lean()
+            ? await Table.findOne({ restaurantId: restaurant._id, tableNumber: data.tableNumber, isActive: true }).select("_id restaurantId tableNumber +qrSecret").lean()
             : null;
 
         if (data.orderType === "dine_in" && !table) {
             return NextResponse.json({ success: false, message: "Scan a valid active table QR code" }, { status: 400 });
+        }
+        if (data.orderType === "dine_in" && !verifyTableQrToken(table, data.qrToken)) {
+            return NextResponse.json({ success: false, message: "This table QR code is invalid or expired. Please scan the current QR code." }, { status: 400 });
         }
 
         if (

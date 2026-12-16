@@ -3,6 +3,7 @@ import Restaurant from "@/models/Restaurant";
 import Order from "@/models/Order";
 import Payment from "@/models/Payment";
 import { connectDB } from "@/lib/db";
+import QRCode from "qrcode";
 
 export async function GET(request, { params }) {
   try {
@@ -34,6 +35,7 @@ export async function GET(request, { params }) {
     const upiPaymentUrl = payment?.method === "online" && payment.receiverUpiId
       ? `upi://pay?pa=${encodeURIComponent(payment.receiverUpiId)}&pn=${encodeURIComponent(payment.receiverName || restaurant.name)}&am=${encodeURIComponent(payment.amount.toFixed(2))}&cu=INR&tn=${encodeURIComponent(order.orderNumber)}`
       : "";
+    const upiQrCode = upiPaymentUrl ? await QRCode.toDataURL(upiPaymentUrl, { width: 240, margin: 2 }) : "";
 
     return NextResponse.json({
       success: true,
@@ -51,6 +53,7 @@ export async function GET(request, { params }) {
         paymentStatus: order.paymentStatus,
         paymentReference: payment?.manualReference || payment?.transactionId || "",
         upiPaymentUrl,
+        upiQrCode,
         orderStatus: order.orderStatus,
         estimatedPreparationTime: order.estimatedPreparationTime,
         specialInstructions: order.specialInstructions,

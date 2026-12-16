@@ -46,7 +46,7 @@ export async function GET(request, { params }) {
       isAvailable: true,
       categoryId: { $in: categories.map((category) => category._id) },
     })
-      .select("categoryId name description image price discountPrice foodType preparationTime sortOrder")
+      .select("categoryId name description image images price discountPrice foodType preparationTime sortOrder")
       .sort({ sortOrder: 1, name: 1 })
       .lean();
 

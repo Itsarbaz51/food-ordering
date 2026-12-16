@@ -38,9 +38,18 @@ const userSchema = new mongoose.Schema(
             type: Boolean,
             default: true,
         },
+        passwordOtpHash: { type: String, select: false },
+        passwordOtpExpiresAt: { type: Date, select: false },
     },
     { timestamps: true }
 );
 
-export default mongoose.models.User ||
-    mongoose.model("User", userSchema);
+if (mongoose.models.User) {
+    // Keep hot-reloaded development servers in sync when new reset fields are added.
+    mongoose.models.User.schema.add({
+        passwordOtpHash: { type: String, select: false },
+        passwordOtpExpiresAt: { type: Date, select: false },
+    });
+}
+
+export default mongoose.models.User || mongoose.model("User", userSchema);

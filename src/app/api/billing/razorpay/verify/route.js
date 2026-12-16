@@ -37,7 +37,7 @@ export async function POST(request) {
     const razorpayPayment = await razorpayRequest(`payments/${encodeURIComponent(paymentId)}`);
     const razorpayOrder = await razorpayRequest(`orders/${encodeURIComponent(orderId)}`);
     const months = Number(razorpayOrder.notes?.months || 1);
-    const pricing = calculateSubscriptionPricing(months);
+    const pricing = await calculateSubscriptionPricing(months);
     if (
       razorpayPayment.order_id !== orderId ||
       razorpayOrder.notes?.restaurantId !== user.restaurantId.toString() ||

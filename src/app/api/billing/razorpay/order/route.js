@@ -15,7 +15,7 @@ export async function POST(request) {
     const validation = bodySchema.safeParse(await request.json().catch(() => ({})));
     if (!validation.success) return NextResponse.json({ success: false, message: "Select between 1 and 3 months" }, { status: 400 });
     const months = validation.data.months;
-    const pricing = calculateSubscriptionPricing(months);
+    const pricing = await calculateSubscriptionPricing(months);
     const { keyId } = getRazorpayCredentials();
     const receipt = `s${user.restaurantId.toString().slice(-12)}${Date.now().toString(36)}`;
     const razorpayOrder = await razorpayRequest("orders", {

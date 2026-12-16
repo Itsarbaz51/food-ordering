@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { getAuthUser } from "@/lib/auth";
+import { connectDB } from "@/lib/db";
+import PlatformSetting from "@/models/PlatformSetting";
 import {
   ArrowRight,
   BarChart3,
   Check,
   ChefHat,
   Clock3,
-  IndianRupee,
   MenuSquare,
   Smartphone,
 } from "lucide-react";
@@ -39,7 +40,15 @@ const features = [
 export default async function Home() {
   const auth = await getAuthUser();
   const dashboardHref = auth?.role === "super_admin" ? "/admin" : "/dashboard";
-
+  let monthlyAmount = 299;
+  try {
+    await connectDB();
+    const billing = await PlatformSetting.findOne({ key: "billing" }).select("subscriptionBaseAmount").lean();
+    monthlyAmount = Number(billing?.subscriptionBaseAmount ?? monthlyAmount);
+  } catch {
+    // Keep the public landing page available when billing settings are not configured yet.
+  }
+  
   return (
     <main className="overflow-hidden bg-[#fffaf3] text-[#202219]">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
@@ -178,7 +187,7 @@ export default async function Home() {
           </div>
           <div className="rounded-[2rem] bg-[#fffaf3] p-7 text-[#202219] sm:p-9">
             <p className="font-bold text-[#73746a]">Restaurant plan</p>
-            <p className="mt-3 flex items-baseline text-5xl font-black"><IndianRupee size={31} className="mr-1" />299<span className="ml-2 text-base font-semibold text-[#73746a]">/ month</span></p>
+            <p className="mt-3 flex items-baseline text-5xl font-black">₹{monthlyAmount.toLocaleString("en-IN")}<span className="ml-2 text-base font-semibold text-[#73746a]">/ month</span></p>
             <ul className="mt-6 space-y-3 text-sm font-semibold">
               {["Restaurant menu and product management", "Kitchen order screen and status updates", "Customer order tracking", "Sales and order overview"].map((item) => (
                 <li key={item} className="flex items-center gap-2"><Check size={17} className="shrink-0 text-[#32825a]" />{item}</li>

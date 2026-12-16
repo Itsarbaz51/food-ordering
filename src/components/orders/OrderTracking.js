@@ -134,17 +134,24 @@ export default function OrderTracking({
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="mx-auto max-w-xl space-y-5">
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-sm text-gray-500">
+    <main className="min-h-screen bg-[#fffaf3] px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-3xl space-y-5">
+        <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#202219] p-6 text-white shadow-[0_24px_70px_rgba(32,34,25,.18)] sm:p-9">
+          <div className="absolute -right-16 -top-20 -z-10 h-64 w-64 rounded-full bg-[#e9582a]/30 blur-3xl" />
+          <div className="absolute -bottom-28 left-1/3 -z-10 h-56 w-56 rounded-full bg-[#ffad8f]/20 blur-3xl" />
+          <p className="text-sm font-semibold text-white/70">
             {order.restaurant?.name}
           </p>
+
+          <div className="pointer-events-none absolute right-7 top-7 hidden h-24 w-24 place-items-center sm:grid">
+            <div className="tracking-pulse absolute h-24 w-24 rounded-full bg-[#e9582a]/40 blur-xl" />
+            <div className="tracking-float relative grid h-20 w-20 place-items-center rounded-[2rem] border border-white/20 bg-gradient-to-br from-[#ff875d] to-[#e9582a] text-4xl shadow-2xl">🍽️</div>
+          </div>
 
           <div className="mt-3 flex items-start justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold">Order Tracking</h1>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-white/60">
                 Order #{order.orderNumber}
               </p>
             </div>
@@ -154,23 +161,24 @@ export default function OrderTracking({
             </span>
           </div>
 
-          <div className="mt-5 rounded-xl bg-gray-50 p-4">
-            <p className="text-sm text-gray-500">
+          <div className="mt-5 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-sm">
+            <p className="text-xs font-bold uppercase tracking-wider text-white/50">
               Collection
             </p>
             <p className="font-semibold">{order.orderType === "delivery" ? "Delivery" : order.orderType === "takeaway" ? "Takeaway" : `${order.tableName || "Table"}${order.tableNumber ? ` · ${order.tableNumber}` : ""}`}</p>
-            {order.orderType === "delivery" && order.deliveryAddress && <p className="mt-1 text-sm text-gray-600">{order.deliveryAddress}</p>}
+            {order.orderType === "delivery" && order.deliveryAddress && <p className="mt-1 text-sm text-white/60">{order.deliveryAddress}</p>}
 
             {order.estimatedPreparationTime > 0 && (
-              <p className="mt-3 text-sm text-gray-600">
+              <p className="mt-3 text-sm text-white/60">
                 Preparation timer: <span className="font-bold text-orange-700">{remainingPreparation > 0 ? formatRemaining(remainingPreparation) : order.orderStatus === "pending" || order.orderStatus === "confirmed" || order.orderStatus === "preparing" ? "Due now" : "Ready"}</span>
               </p>
             )}
           </div>
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
-          <h2 className="font-semibold">Order Status</h2>
+        <section className="rounded-[2rem] border border-[#eee5d7] bg-white p-6 shadow-[0_14px_40px_rgba(32,34,25,.06)] sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-[#e9582a]">Live update</p>
+          <h2 className="mt-2 text-2xl font-black text-[#202219]">Order Status</h2>
 
           {isCancelled ? (
             <div className="mt-4 rounded-xl bg-red-50 p-4 text-red-700">
@@ -180,24 +188,19 @@ export default function OrderTracking({
             <div className="mt-5 space-y-5">
               {STEPS.map((step, index) => {
                 const completed = index <= currentIndex;
+                const active = index === currentIndex;
 
                 return (
                   <div key={step.status} className="flex items-center gap-3">
                     <div
-                      className={`grid h-8 w-8 place-items-center rounded-full text-sm font-semibold ${
-                        completed
-                          ? "bg-green-600 text-white"
-                          : "bg-gray-100 text-gray-400"
-                      }`}
+                      className={`grid h-8 w-8 place-items-center rounded-full text-sm font-semibold ${active ? "tracking-status-pulse bg-[#e9582a] text-white" : completed ? "bg-green-600 text-white" : "bg-gray-100 text-gray-400"}`}
                     >
                       {completed ? "✓" : index + 1}
                     </div>
 
                     <p
                       className={
-                        completed
-                          ? "font-medium text-gray-900"
-                          : "text-gray-400"
+                        active ? "font-black text-[#e9582a]" : completed ? "font-medium text-gray-900" : "text-gray-400"
                       }
                     >
                       {trackingToken && step.status === "ready"
@@ -215,8 +218,9 @@ export default function OrderTracking({
           </p>
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
-          <h2 className="font-semibold">Items</h2>
+        <section className="rounded-[2rem] border border-[#eee5d7] bg-white p-6 shadow-[0_14px_40px_rgba(32,34,25,.06)] sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-[#e9582a]">Your selection</p>
+          <h2 className="mt-2 text-2xl font-black text-[#202219]">Items</h2>
 
           <div className="mt-4 space-y-4">
             {order.items?.map((item, index) => (
@@ -268,6 +272,7 @@ export default function OrderTracking({
             <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50 p-4">
               <p className="font-semibold text-orange-900">Complete your UPI payment</p>
               <p className="mt-1 text-sm text-orange-800">Pay {formatCurrency(order.totalAmount)} to {order.restaurant?.name}. The restaurant will confirm it after checking the payment.</p>
+              {order.upiQrCode && <div className="mt-4 flex flex-col items-center rounded-xl bg-white p-4"><img src={order.upiQrCode} alt="Scan to pay by UPI" className="h-52 w-52 rounded-lg" /><p className="mt-2 text-center text-xs font-semibold text-gray-600">Scan this QR with any UPI app</p></div>}
               <a href={order.upiPaymentUrl} className="mt-3 inline-flex rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white">Open UPI app</a>
             </div>
           )}

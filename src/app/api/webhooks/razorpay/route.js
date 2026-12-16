@@ -20,7 +20,7 @@ export async function POST(request) {
     const payment = await Payment.findOne({ provider: "razorpay", providerOrderId: captured.order_id });
     const order = await razorpayRequest(`orders/${encodeURIComponent(captured.order_id)}`);
     const months = Number(order.notes?.months || 1);
-    const pricing = calculateSubscriptionPricing(months);
+    const pricing = await calculateSubscriptionPricing(months);
     if (captured.amount !== Math.round(pricing.total * 100) || captured.currency !== "INR" || !order.notes?.restaurantId || !Number.isInteger(months) || months < 1 || months > 3) {
       return NextResponse.json({ success: false, message: "Payment amount mismatch" }, { status: 400 });
     }

@@ -9,9 +9,13 @@ import { generateToken, setAuthCookie } from "@/lib/auth";
 import { z } from "zod";
 
 const loginSchema = z.object({
-  email: z.string().trim().email(),
+  identifier: z.string().trim().min(1).optional(),
+  email: z.string().trim().optional(),
   password: z.string().min(1),
   portal: z.enum(["restaurant", "admin"]).optional(),
+}).refine((data) => data.identifier || data.email, {
+  message: "Email or phone is required",
+  path: ["identifier"],
 });
 
 export async function POST(request) {
@@ -28,13 +32,18 @@ export async function POST(request) {
       );
     }
 
-    const email = validation.data.email.toLowerCase();
+    const identifier = (validation.data.identifier ?? validation.data.email).trim();
+    const normalizedEmail = identifier.toLowerCase();
+    const normalizedPhone = identifier.replace(/\D/g, "");
+    const lookup = identifier.includes("@")
+      ? { email: normalizedEmail }
+      : { $or: [{ phone: identifier }, ...(normalizedPhone ? [{ phone: normalizedPhone }] : [])] };
 
-    const user = await User.findOne({ email }).select("+password");
+    const user = await User.findOne(lookup).select("+password");
 
     if (!user) {
       return NextResponse.json(
-        { success: false, message: "Invalid email or password" },
+        { success: false, message: "Invalid email/phone or password" },
         { status: 401 }
       );
     }
@@ -53,7 +62,7 @@ export async function POST(request) {
 
     if (!isPasswordValid) {
       return NextResponse.json(
-        { success: false, message: "Invalid email or password" },
+        { success: false, message: "Invalid email/phone or password" },
         { status: 401 }
       );
     }

@@ -18,6 +18,7 @@ async function CheckoutContent({ params, searchParams }) {
     <CheckoutForm
       restaurantSlug={restaurantSlug}
       initialTableNumber={query?.table || ""}
+      initialQrToken={query?.qr || ""}
     />
   );
 }

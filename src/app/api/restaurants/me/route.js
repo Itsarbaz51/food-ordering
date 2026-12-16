@@ -7,6 +7,7 @@ import User from "@/models/User";
 import Restaurant from "@/models/Restaurant";
 
 import { restaurantUpdateSchema } from "@/validations/restaurant.validation";
+import { deleteImageKitFiles } from "@/lib/imagekit";
 
 export async function GET() {
     try {
@@ -106,6 +107,16 @@ export async function PATCH(request) {
         }
 
         const updateData = validation.data;
+
+        if (updateData.heroSlides) {
+            const nextIds = new Set(updateData.heroSlides.map((slide) => slide.fileId));
+            const removed = (restaurant.heroSlides || []).filter((slide) => !nextIds.has(slide.fileId));
+            if (removed.length) await deleteImageKitFiles(removed);
+            await Restaurant.collection.updateOne(
+                { _id: restaurant._id, ownerId: user._id },
+                { $set: { heroSlides: updateData.heroSlides } }
+            );
+        }
 
         for (const [key, value] of Object.entries(updateData)) {
             if (

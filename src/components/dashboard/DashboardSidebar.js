@@ -9,7 +9,7 @@ const ownerLinks = [
   ["/dashboard/tables", "Tables", Table2], ["/dashboard/kitchen", "Kitchen orders", ClipboardList],
   ["/dashboard/orders", "Order history", ClipboardList],  ["/dashboard/payments", "Payments", CreditCard],
  ["/dashboard/customers", "Customers", Users], ["/dashboard/reports", "Reports", BarChart3],
-  ["/dashboard/team", "Team", Users], ["/dashboard/expenses", "Expenses", Receipt],
+  ["/dashboard/expenses", "Expenses", Receipt],
   ["/dashboard/subscription", "Subscription", Sparkles], ["/dashboard/settings", "Restaurant settings", Settings],
 ];
 

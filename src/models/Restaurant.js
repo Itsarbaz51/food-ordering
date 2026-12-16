@@ -22,6 +22,11 @@ const restaurantSchema = new mongoose.Schema(
     description: String,
     logo: String,
     coverImage: String,
+    heroSlides: {
+      type: [{ url: { type: String, required: true }, fileId: { type: String, required: true } }],
+      default: [],
+      validate: { validator: (value) => value.length <= 5, message: "Maximum 5 hero slides allowed" },
+    },
 
     contact: {
       phone: String,
@@ -68,5 +73,13 @@ const restaurantSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.Restaurant ||
-  mongoose.model("Restaurant", restaurantSchema);
+if (mongoose.models.Restaurant && !mongoose.models.Restaurant.schema.path("heroSlides")) {
+  mongoose.models.Restaurant.schema.add({
+    heroSlides: {
+      type: [{ url: { type: String, required: true }, fileId: { type: String, required: true } }],
+      default: [],
+    },
+  });
+}
+
+export default mongoose.models.Restaurant || mongoose.model("Restaurant", restaurantSchema);
