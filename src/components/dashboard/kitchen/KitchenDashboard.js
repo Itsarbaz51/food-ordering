@@ -71,14 +71,14 @@ export default function KitchenDashboard() {
     return () => clearInterval(interval);
   }, []);
 
-  const updateStatus = async (orderId, orderStatus) => {
+  const updateStatus = async (orderId, orderStatus, cancellationReason = "") => {
     try {
       setUpdatingId(orderId);
 
       const response = await fetch(`/api/kitchen/orders/${orderId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderStatus }),
+        body: JSON.stringify({ orderStatus, ...(orderStatus === "cancelled" ? { cancellationReason } : {}) }),
       });
 
       const data = await response.json();
@@ -95,28 +95,12 @@ export default function KitchenDashboard() {
     }
   };
 
-  const deleteOrder = async (orderId) => {
-    const response = await fetch(`/api/kitchen/orders/${orderId}`, { method: "DELETE" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || "Unable to delete order");
-  };
-
   const bulkUpdate = async (orderStatus) => {
     if (!selectedOrders.length) return;
-    if (orderStatus === "cancelled" && !window.confirm(`Reject ${selectedOrders.length} selected order(s)?`)) return;
-    for (const orderId of selectedOrders) await updateStatus(orderId, orderStatus);
+    const reason = orderStatus === "cancelled" ? window.prompt(`Reason for cancelling ${selectedOrders.length} selected order(s):`) : "";
+    if (orderStatus === "cancelled" && (!reason?.trim() || !window.confirm(`Cancel ${selectedOrders.length} selected order(s)? Pending payments will also be cancelled.`))) return;
+    for (const orderId of selectedOrders) await updateStatus(orderId, orderStatus, reason.trim());
     setSelectedOrders([]);
-  };
-
-  const bulkDelete = async () => {
-    if (!selectedOrders.length || !window.confirm(`Permanently delete ${selectedOrders.length} pending order(s)?`)) return;
-    try {
-      setUpdatingId("bulk-delete");
-      for (const orderId of selectedOrders) await deleteOrder(orderId);
-      setSelectedOrders([]);
-      await fetchOrders();
-    } catch (err) { alert(err.message || "Unable to delete orders"); }
-    finally { setUpdatingId(null); }
   };
 
   const selectableOrders = orders.filter((order) => order.orderStatus === "pending");
@@ -158,7 +142,7 @@ export default function KitchenDashboard() {
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
-        {selectedOrders.length > 0 && <><button type="button" onClick={() => bulkUpdate("confirmed")} className="rounded-lg bg-[#202219] px-3 py-2 text-sm font-bold text-white">Accept selected</button><button type="button" onClick={bulkDelete} className="rounded-lg bg-red-600 px-3 py-2 text-sm font-bold text-white">Delete selected</button></>}
+        {selectedOrders.length > 0 && <><button type="button" onClick={() => bulkUpdate("confirmed")} className="rounded-lg bg-[#202219] px-3 py-2 text-sm font-bold text-white">Accept selected</button><button type="button" onClick={() => bulkUpdate("cancelled")} className="rounded-lg bg-red-600 px-3 py-2 text-sm font-bold text-white">Cancel selected</button></>}
         <button
           onClick={fetchOrders}
           className="rounded-lg border bg-white px-3 py-2 text-sm hover:bg-gray-50"
@@ -220,6 +204,7 @@ export default function KitchenDashboard() {
                 </div>
 
                 {order.orderType === "delivery" && order.deliveryAddress && <p className="mt-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-900"><strong>Delivery address:</strong> {order.deliveryAddress}</p>}
+                {order.orderStatus === "cancelled" && order.cancellationReason && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800"><strong>Cancellation reason:</strong> {order.cancellationReason}</p>}
 
                 {order.estimatedPreparationTime > 0 && <p className="mt-3 rounded-lg bg-orange-50 p-3 text-sm text-orange-900"><strong>Preparation timer:</strong> {(() => { const remaining = new Date(order.createdAt).getTime() + Number(order.estimatedPreparationTime) * 60000 - clock; return remaining > 0 ? formatRemaining(remaining) : ["pending", "confirmed", "preparing"].includes(order.orderStatus) ? "Due now" : "Ready"; })()}</p>}
 
@@ -276,7 +261,7 @@ export default function KitchenDashboard() {
                         : action.label}
                     </button>
                   ))}
-                  {order.orderStatus === "pending" && <button type="button" disabled={updatingId === order._id} onClick={async () => { if (!window.confirm("Permanently delete this pending order?")) return; try { setUpdatingId(order._id); await deleteOrder(order._id); await fetchOrders(); } catch (err) { alert(err.message || "Unable to delete order"); } finally { setUpdatingId(null); } }} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 disabled:opacity-50">Delete</button>}
+                  {actions.length > 0 && <button type="button" disabled={updatingId === order._id} onClick={() => { const reason = window.prompt("Reason for cancelling this order:"); if (reason?.trim() && window.confirm("Cancel this order? Any pending payment will also be cancelled.")) updateStatus(order._id, "cancelled", reason.trim()); }} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 disabled:opacity-50">Cancel</button>}
                 </div>
 
                 {order.createdAt && (

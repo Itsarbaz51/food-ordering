@@ -6,6 +6,7 @@ import { connectDB } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 import User from "@/models/User";
 import Order from "@/models/Order";
+import Payment from "@/models/Payment";
 import Table from "@/models/Table";
 
 const updateSchema = z.object({
@@ -17,6 +18,7 @@ const updateSchema = z.object({
     "completed",
     "cancelled",
   ]),
+  cancellationReason: z.string().trim().max(500).optional(),
 }).strict();
 
 const transitions = {
@@ -117,6 +119,15 @@ export async function PATCH(request, { params }) {
     const now = new Date();
 
     order.orderStatus = nextStatus;
+    if (nextStatus === "cancelled") order.cancellationReason = validation.data.cancellationReason || "";
+
+    if (nextStatus === "cancelled" && order.paymentStatus === "pending") {
+      order.paymentStatus = "cancelled";
+      await Payment.updateMany(
+        { orderId: order._id, restaurantId: user.restaurantId, status: "pending" },
+        { $set: { status: "cancelled", failureReason: "Order cancelled" } }
+      );
+    }
 
     if (nextStatus === "confirmed") order.acceptedAt = now;
     if (nextStatus === "preparing") order.preparingAt = now;
@@ -147,7 +158,11 @@ export async function PATCH(request, { params }) {
 
     return NextResponse.json({
       success: true,
-      message: "Order status updated",
+      message: nextStatus === "cancelled" && order.paymentStatus === "paid"
+        ? "Order cancelled. Payment was already received; refund it manually if needed."
+        : nextStatus === "cancelled"
+          ? "Order and pending payment cancelled"
+          : "Order status updated",
       order: {
         id: order._id,
         orderNumber: order.orderNumber,
@@ -165,29 +180,5 @@ export async function PATCH(request, { params }) {
       { success: false, message: "Unable to update order" },
       { status: 500 }
     );
-  }
-}
-
-export async function DELETE(request, { params }) {
-  try {
-    await connectDB();
-    const auth = await getAuthUser();
-    if (!auth?.userId) return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
-    const user = await User.findById(auth.userId).select("role restaurantId isActive");
-    if (!user || !user.isActive || !["owner", "manager", "kitchen"].includes(user.role) || !user.restaurantId) {
-      return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
-    }
-    const { id } = await params;
-    if (!mongoose.isValidObjectId(id)) return NextResponse.json({ success: false, message: "Invalid order ID" }, { status: 400 });
-    const order = await Order.findOne({ _id: id, restaurantId: user.restaurantId });
-    if (!order) return NextResponse.json({ success: false, message: "Order not found" }, { status: 404 });
-    if (order.orderStatus !== "pending") {
-      return NextResponse.json({ success: false, message: "Only orders that are not accepted can be deleted" }, { status: 400 });
-    }
-    await Order.deleteOne({ _id: order._id });
-    return NextResponse.json({ success: true, message: "Pending order deleted" });
-  } catch (error) {
-    console.error("Kitchen order DELETE error:", error);
-    return NextResponse.json({ success: false, message: "Unable to delete order" }, { status: 500 });
   }
 }

@@ -23,6 +23,7 @@ export async function GET(request) {
       Customer.countDocuments({ restaurantId: user.restaurantId, isActive: true, ...(range ? { createdAt: range } : {}) }),
     ]);
     const activeOrders = orders.filter((order) => order.orderStatus !== "cancelled");
+    const cancelledOrders = orders.filter((order) => order.orderStatus === "cancelled");
     const sales = activeOrders.reduce((sum, order) => sum + order.totalAmount, 0);
     const paidSales = activeOrders.filter((order) => order.paymentStatus === "paid").reduce((sum, order) => sum + order.totalAmount, 0);
     const pendingSales = activeOrders.filter((order) => order.paymentStatus === "pending").reduce((sum, order) => sum + order.totalAmount, 0);
@@ -48,6 +49,8 @@ export async function GET(request) {
           pendingPayments: activeOrders.filter((order) => order.paymentStatus === "pending").length,
           paidSales,
           pendingSales,
+          cancelledOrders: cancelledOrders.length,
+          cancelledAmount: cancelledOrders.reduce((sum, order) => sum + order.totalAmount, 0),
         },
         days: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)),
         expenses: expenses.reduce((map, expense) => {
