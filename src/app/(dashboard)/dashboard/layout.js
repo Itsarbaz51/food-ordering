@@ -4,6 +4,7 @@ import { getAuthUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Subscription from "@/models/Subscription";
+import Restaurant from "@/models/Restaurant";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import SubscriptionAccessGuard from "@/components/dashboard/SubscriptionAccessGuard";
 
@@ -31,6 +32,11 @@ export default async function DashboardLayout({ children }) {
   }
 
   if (!user.restaurantId) {
+    redirect("/login");
+  }
+
+  const restaurant = await Restaurant.findById(user.restaurantId).select("isActive").lean();
+  if (!restaurant?.isActive) {
     redirect("/login");
   }
 

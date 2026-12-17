@@ -28,6 +28,10 @@ const userSchema = new mongoose.Schema(
             enum: ["super_admin", "owner", "manager", "waiter", "kitchen", "cashier"],
             default: "owner",
         },
+        permissions: {
+            type: [String],
+            default: [],
+        },
         restaurantId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Restaurant",

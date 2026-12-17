@@ -3,10 +3,12 @@ import bcrypt from "bcryptjs";
 
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import Restaurant from "@/models/Restaurant";
 
 import { generateToken, setAuthCookie } from "@/lib/auth";
 
 import { z } from "zod";
+import { writeAudit } from "@/lib/audit";
 
 const loginSchema = z.object({
   identifier: z.string().trim().min(1).optional(),
@@ -55,6 +57,16 @@ export async function POST(request) {
       );
     }
 
+    if (user.role !== "super_admin" && user.restaurantId) {
+      const restaurant = await Restaurant.findById(user.restaurantId).select("isActive").lean();
+      if (!restaurant?.isActive) {
+        return NextResponse.json(
+          { success: false, message: "This restaurant account is deactivated. Contact the platform administrator." },
+          { status: 403 }
+        );
+      }
+    }
+
     const isPasswordValid = await bcrypt.compare(
       validation.data.password,
       user.password
@@ -84,6 +96,7 @@ export async function POST(request) {
     const token = generateToken(user);
 
     await setAuthCookie(token);
+    await writeAudit({ user, action: "auth.login", resource: "session", metadata: { portal: validation.data.portal || "restaurant" }, request });
 
     return NextResponse.json({
       success: true,

@@ -5,6 +5,8 @@ const staffFields = {
   phone: z.string().trim().regex(/^$|^[6-9]\d{9}$/).optional().default(""),
   email: z.string().trim().email().or(z.literal("")).optional().default(""),
   role: z.enum(["manager", "waiter", "kitchen", "cashier"]).default("waiter"),
+  password: z.string().min(8).max(100).optional(),
+  permissions: z.array(z.string().min(1)).max(30).optional().default([]),
   isActive: z.boolean().default(true),
 };
 

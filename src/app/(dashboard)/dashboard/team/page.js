@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import TeamManager from "@/components/dashboard/team/TeamManager";
 
 export default function TeamPage() {
-  redirect("/dashboard");
+  return <TeamManager />;
 }

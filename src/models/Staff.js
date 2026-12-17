@@ -42,6 +42,14 @@ const staffSchema = new mongoose.Schema(
       enum: ["manager", "waiter", "kitchen", "cashier"],
       default: "waiter",
     },
+    permissions: {
+      type: [String],
+      default: [],
+    },
+    hasLogin: {
+      type: Boolean,
+      default: false,
+    },
 
     isActive: {
       type: Boolean,

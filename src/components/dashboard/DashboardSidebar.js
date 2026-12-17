@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, ChefHat, ClipboardList, CreditCard, LayoutDashboard, Receipt, Settings, Sparkles, Table2, Users, Utensils } from "lucide-react";
+import { BarChart3, ChefHat, ClipboardList, CreditCard, LayoutDashboard, Receipt, Settings, Sparkles, Table2, Users, Utensils, UserRound } from "lucide-react";
 import LogoutButton from "@/components/auth/LogoutButton";
 
 const ownerLinks = [
   ["/dashboard", "Overview", LayoutDashboard], ["/dashboard/menu", "Menu", Utensils],
   ["/dashboard/tables", "Tables", Table2], ["/dashboard/kitchen", "Kitchen orders", ClipboardList],
   ["/dashboard/orders", "Order history", ClipboardList],  ["/dashboard/payments", "Payments", CreditCard],
- ["/dashboard/customers", "Customers", Users], ["/dashboard/reports", "Reports", BarChart3],
+ ["/dashboard/customers", "Customers", Users], ["/dashboard/reports", "Reports", BarChart3], ["/dashboard/team", "Staff", UserRound],
   ["/dashboard/expenses", "Expenses", Receipt],
   ["/dashboard/subscription", "Subscription", Sparkles], ["/dashboard/settings", "Restaurant settings", Settings],
 ];

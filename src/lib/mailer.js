@@ -31,6 +31,22 @@ export async function sendRestaurantWelcomeEmail({ owner, restaurant, password }
   return { sent: true };
 }
 
+export async function sendStaffWelcomeEmail({ staff, password, restaurantName }) {
+  const transporter = getTransporter();
+  if (!transporter) return { sent: false, reason: "SMTP is not configured" };
+  const softwareName = process.env.SOFTWARE_NAME || "Tably";
+  const from = process.env.SMTP_FROM || `${softwareName} <${process.env.SMTP_USER}>`;
+  const loginUrl = `${(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "")}/login`;
+  await transporter.sendMail({
+    from,
+    to: staff.email,
+    subject: `${softwareName} staff login details`,
+    text: `Hello ${staff.name},\n\nYou have been added as ${staff.role} for ${restaurantName}.\nLogin: ${loginUrl}\nEmail: ${staff.email}\nPassword: ${password}`,
+    html: `<p>Hello <strong>${staff.name}</strong>,</p><p>You have been added as <strong>${staff.role}</strong>.</p><p><strong>Login:</strong> <a href="${loginUrl}">${loginUrl}</a><br><strong>Email:</strong> ${staff.email}<br><strong>Password:</strong> ${password}</p><p>Please change this password after signing in.</p>`,
+  });
+  return { sent: true };
+}
+
 export async function sendPasswordOtpEmail({ user, otp }) {
   const transporter = getTransporter();
   if (!transporter) return { sent: false, reason: "SMTP is not configured" };
