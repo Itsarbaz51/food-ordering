@@ -26,6 +26,20 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Keep horizontal sliders scrollable without showing scrollbar chrome. */
+.market-slider,
+.overflow-x-auto {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.market-slider::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 input,
 select,
 textarea {
@@ -113,6 +127,52 @@ textarea::placeholder {
   .menu-3d-card:hover { transform: none; }
   .add-to-cart-btn { animation: none; }
   .no-products-state, .no-products-icon { animation: none; }
+}
+
+/* Dashboard menu category cards */
+main .mt-5.overflow-hidden.rounded-2xl.border.border-\[\#eee5d7\].bg-white {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+main .mt-5.overflow-hidden.rounded-2xl.border.border-\[\#eee5d7\].bg-white > .grid-cols-\[1fr_auto\]:first-child {
+  grid-column: 1 / -1;
+}
+
+main .mt-5.overflow-hidden.rounded-2xl.border.border-\[\#eee5d7\].bg-white > .grid-cols-\[1fr_auto\]:not(:first-child) {
+  display: block;
+  min-width: 0;
+  border: 1px solid #eee5d7;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+main .mt-5.overflow-hidden.rounded-2xl.border.border-\[\#eee5d7\].bg-white > .grid-cols-\[1fr_auto\]:not(:first-child) > div:first-child {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+main .mt-5.overflow-hidden.rounded-2xl.border.border-\[\#eee5d7\].bg-white > .grid-cols-\[1fr_auto\]:not(:first-child) > div:last-child {
+  justify-self: end;
+}
+
+@media (max-width: 1023px) {
+  main .mt-5.overflow-hidden.rounded-2xl.border.border-\[\#eee5d7\].bg-white {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  main .mt-5.overflow-hidden.rounded-2xl.border.border-\[\#eee5d7\].bg-white {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media print {

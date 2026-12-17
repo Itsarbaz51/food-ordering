@@ -16,6 +16,7 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [visibleProductCount, setVisibleProductCount] = useState(12);
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
@@ -75,6 +76,12 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
       return matchesCategory && matchesSearch;
     });
   }, [menu, selectedCategory, search]);
+
+  useEffect(() => {
+    setVisibleProductCount(12);
+  }, [selectedCategory, search]);
+
+  const displayedProducts = filteredProducts.slice(0, visibleProductCount);
 
   const addToCart = (product) => {
     setCart((previous) => {
@@ -241,8 +248,9 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
             <p className="mx-auto mt-1 max-w-xs text-sm">Try another category or search for a different dish.</p>
           </div>
         ) : (
-          <div className="menu-grid grid gap-4 sm:grid-cols-2">
-            {filteredProducts.map((product) => {
+          <>
+            <div className="menu-grid grid gap-4 sm:grid-cols-2">
+            {displayedProducts.map((product) => {
               const cartItem = cart.find(
                 (item) => item.productId === product._id
               );
@@ -333,7 +341,17 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
                 </article>
               );
             })}
-          </div>
+            </div>
+            {displayedProducts.length < filteredProducts.length && (
+            <button
+              type="button"
+              onClick={() => setVisibleProductCount((count) => count + 12)}
+              className="mx-auto mt-6 block rounded-xl border border-[#e9582a] px-5 py-2.5 text-sm font-bold text-[#e9582a] transition hover:bg-[#fff0e7]"
+            >
+              See more
+            </button>
+            )}
+          </>
         )}
       </section>
 
