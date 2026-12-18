@@ -6,7 +6,7 @@ export function startSubscriptionReminderCron() {
   if (globalThis[CRON_KEY] || process.env.DISABLE_SUBSCRIPTION_CRON === "true") return;
 
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
-  const task = cron.schedule("*/10 * * * * *", async () => {
+  const task = cron.schedule("0 9 * * *", async () => {
     try {
       const response = await fetch(`${appUrl}/api/cron/subscription-reminders`, {
         headers: process.env.CRON_SECRET ? { Authorization: `Bearer ${process.env.CRON_SECRET}` } : {},
