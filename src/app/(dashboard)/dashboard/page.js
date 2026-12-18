@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ArrowUpRight, ClipboardList, ExternalLink, Package, Store } from "lucide-react";
 import { connectDB } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
@@ -11,10 +12,13 @@ import LogoutButton from "@/components/auth/LogoutButton";
 import CopyMenuLinkButton from "@/components/dashboard/CopyMenuLinkButton";
 import MenuQrShareCard from "@/components/dashboard/MenuQrShareCard";
 
+export const instant = false;
+
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 const firstProductImage = (product) => typeof product.images?.[0] === "string" ? product.images[0] : product.images?.[0]?.url || product.image;
 
 export default async function RestaurantDashboardPage() {
+  await connection();
   const auth = await getAuthUser();
   if (!auth?.userId) redirect("/login");
 

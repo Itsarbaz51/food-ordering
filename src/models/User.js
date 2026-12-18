@@ -42,8 +42,13 @@ const userSchema = new mongoose.Schema(
             type: Boolean,
             default: true,
         },
+        emailVerified: { type: Boolean, default: false },
+        emailVerificationTokenHash: { type: String, select: false },
+        emailVerificationExpiresAt: { type: Date, select: false },
         passwordOtpHash: { type: String, select: false },
         passwordOtpExpiresAt: { type: Date, select: false },
+        loginFailedAttempts: { type: Number, default: 0, select: false },
+        loginLockedUntil: { type: Date, default: null, select: false },
     },
     { timestamps: true }
 );
@@ -53,6 +58,11 @@ if (mongoose.models.User) {
     mongoose.models.User.schema.add({
         passwordOtpHash: { type: String, select: false },
         passwordOtpExpiresAt: { type: Date, select: false },
+        emailVerified: { type: Boolean, default: false },
+        emailVerificationTokenHash: { type: String, select: false },
+        emailVerificationExpiresAt: { type: Date, select: false },
+        loginFailedAttempts: { type: Number, default: 0, select: false },
+        loginLockedUntil: { type: Date, default: null, select: false },
     });
 }
 

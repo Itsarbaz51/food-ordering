@@ -59,6 +59,7 @@ const subscriptionSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    expiryReminderKeys: { type: [String], default: [] },
 
     paymentId: {
       type: mongoose.Schema.Types.ObjectId,

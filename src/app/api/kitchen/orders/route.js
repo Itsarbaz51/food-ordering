@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 import User from "@/models/User";
 import Order from "@/models/Order";
+import { hasPermission } from "@/lib/permissions";
 
 const ALLOWED_ROLES = ["owner", "manager", "kitchen"];
 
@@ -21,7 +22,7 @@ export async function GET(request) {
     }
 
     const user = await User.findById(auth.userId).select(
-      "role restaurantId isActive"
+      "role restaurantId isActive permissions"
     );
 
     if (
@@ -34,6 +35,10 @@ export async function GET(request) {
         { success: false, message: "Forbidden" },
         { status: 403 }
       );
+    }
+
+    if (!hasPermission(user, "kitchen")) {
+      return NextResponse.json({ success: false, message: "You do not have kitchen permission" }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);

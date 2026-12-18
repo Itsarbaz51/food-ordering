@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 
 import { connectDB } from "@/lib/db";
-import { generateToken, setAuthCookie } from "@/lib/auth";
 
 import User from "@/models/User";
 import Restaurant from "@/models/Restaurant";
 import Subscription from "@/models/Subscription";
 
 import { z } from "zod";
+import crypto from "node:crypto";
+import { sendEmailVerificationEmail } from "@/lib/mailer";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2),
@@ -62,12 +63,16 @@ export async function POST(request) {
 
     const hashedPassword = await bcrypt.hash(password, 12);
 
+    const verificationToken = crypto.randomBytes(32).toString("hex");
     const user = await User.create({
       name,
       email: normalizedEmail,
       phone,
       password: hashedPassword,
       role: "owner",
+      emailVerified: false,
+      emailVerificationTokenHash: crypto.createHash("sha256").update(verificationToken).digest("hex"),
+      emailVerificationExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
     const slug = `${restaurantName
@@ -96,13 +101,13 @@ export async function POST(request) {
     user.restaurantId = restaurant._id;
     await user.save();
 
-    const token = generateToken(user);
-    await setAuthCookie(token);
+    const emailResult = await sendEmailVerificationEmail({ user, token: verificationToken });
 
     return NextResponse.json(
       {
         success: true,
-        message: "Registration successful",
+        message: emailResult.sent ? "Please verify your email to complete registration." : "Your account is pending email verification, but the verification email could not be sent.",
+        requiresEmailVerification: true,
         data: {
           user: {
             id: user._id,

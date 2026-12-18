@@ -35,11 +35,13 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
     }
   }
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    setNotice("");
     setLoading(true);
 
     try {
@@ -64,8 +66,13 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
 
       if (!response.ok) throw new Error(result.message || "Something went wrong");
 
+      if (result.requiresEmailVerification) {
+        setNotice(result.message || "Please check your email to verify your account.");
+        return;
+      }
+
       const role = result.data?.user?.role;
-      window.location.assign(role === "super_admin" ? "/admin" : "/dashboard");
+      window.location.assign(role === "super_admin" ? "/admin" : ["owner", "manager"].includes(role) ? "/dashboard" : "/dashboard/welcome");
     } catch (err) {
       setError(err.message || "Please try again");
     } finally {
@@ -152,6 +159,7 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
         </div>
         <p className="text-center text-xs text-[#9a988f]">By continuing, you agree to use Tably for your restaurant business.</p>
       </section>
+      {notice && <div role="status" className="fixed inset-0 z-50 grid place-items-center bg-[#202219]/50 px-5 backdrop-blur-sm"><div className="w-full max-w-sm animate-[popup_.35s_ease-out] rounded-3xl border border-[#f0d6a0] bg-white p-7 text-center shadow-2xl"><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#fff2d9] text-3xl">✉</div><h3 className="mt-4 text-2xl font-black text-[#202219]">Check your email</h3><p className="mt-3 leading-6 text-[#73746a]">{notice}</p><button type="button" onClick={() => setNotice("")} className="mt-6 w-full rounded-xl bg-[#e9582a] px-5 py-3 font-bold text-white transition hover:bg-[#cf4821]">Okay</button></div></div>}
     </main>
   );
 }

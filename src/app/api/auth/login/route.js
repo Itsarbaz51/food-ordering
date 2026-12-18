@@ -9,6 +9,7 @@ import { generateToken, setAuthCookie } from "@/lib/auth";
 
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
+import { sendLoginWarningEmail } from "@/lib/mailer";
 
 const loginSchema = z.object({
   identifier: z.string().trim().min(1).optional(),
@@ -41,7 +42,7 @@ export async function POST(request) {
       ? { email: normalizedEmail }
       : { $or: [{ phone: identifier }, ...(normalizedPhone ? [{ phone: normalizedPhone }] : [])] };
 
-    const user = await User.findOne(lookup).select("+password");
+    const user = await User.findOne(lookup).select("+password +loginFailedAttempts +loginLockedUntil");
 
     if (!user) {
       return NextResponse.json(
@@ -53,6 +54,20 @@ export async function POST(request) {
     if (!user.isActive) {
       return NextResponse.json(
         { success: false, message: "Your account is disabled" },
+        { status: 403 }
+      );
+    }
+
+    if (user.loginLockedUntil && user.loginLockedUntil > new Date()) {
+      return NextResponse.json({ success: false, message: "Too many failed attempts. Try again after 30 sec." }, { status: 429 });
+    }
+
+    // Public restaurant owners must verify their signup email. Staff accounts
+    // are created by an already-authenticated owner/manager and receive login
+    // credentials through the staff welcome email, so they do not need this step.
+    if (user.role === "owner" && !user.emailVerified) {
+      return NextResponse.json(
+        { success: false, message: "Please verify your email before signing in" },
         { status: 403 }
       );
     }
@@ -73,11 +88,22 @@ export async function POST(request) {
     );
 
     if (!isPasswordValid) {
+      user.loginFailedAttempts = (user.loginFailedAttempts || 0) + 1;
+      if (user.loginFailedAttempts >= 5) {
+      user.loginLockedUntil = new Date(Date.now() + 30 * 1000);
+        if (user.loginFailedAttempts === 5) await sendLoginWarningEmail({ user, attempts: user.loginFailedAttempts, lockedUntil: user.loginLockedUntil });
+      }
+      await user.save();
+      if (user.loginFailedAttempts >= 5) return NextResponse.json({ success: false, message: "Too many failed attempts. A security warning was sent to your email. Try again after 30 seconds." }, { status: 429 });
       return NextResponse.json(
         { success: false, message: "Invalid email/phone or password" },
         { status: 401 }
       );
     }
+
+    user.loginFailedAttempts = 0;
+    user.loginLockedUntil = null;
+    await user.save();
 
     if (validation.data.portal === "admin" && user.role !== "super_admin") {
       return NextResponse.json(

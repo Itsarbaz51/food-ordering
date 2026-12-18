@@ -3,13 +3,15 @@ import Order from "@/models/Order";
 import "@/models/Table";
 import "@/models/Customer";
 import { getRestaurantUser } from "@/lib/restaurant-access";
+import { hasPermission } from "@/lib/permissions";
 
 const statuses = ["pending", "confirmed", "preparing", "ready", "served", "completed", "cancelled"];
 
 export async function GET(request) {
   try {
-    const { user, status } = await getRestaurantUser(["owner", "manager", "kitchen", "cashier"]);
+    const { user, status } = await getRestaurantUser(["owner", "manager", "kitchen", "cashier", "waiter"]);
     if (!user) return NextResponse.json({ success: false, message: status === 401 ? "Unauthorized" : "Forbidden" }, { status });
+    if (!hasPermission(user, "orders")) return NextResponse.json({ success: false, message: "You do not have orders permission" }, { status: 403 });
     const params = new URL(request.url).searchParams;
     const filter = { restaurantId: user.restaurantId };
     const orderStatus = params.get("status");

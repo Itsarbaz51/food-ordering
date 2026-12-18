@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, Building2, ClipboardList, CreditCard } from "lucide-react";
+import { Activity, Building2, ClipboardList, CreditCard, Mail, UserRound } from "lucide-react";
 import LogoutButton from "@/components/auth/LogoutButton";
 
 const links = [
@@ -7,6 +7,8 @@ const links = [
   ["/admin/restaurants", "Restaurants", Building2],
   ["/admin/subscriptions", "Subscriptions", CreditCard],
   ["/admin/orders", "Orders", ClipboardList],
+  ["/admin/reminder-logs", "Reminder logs", Mail],
+  ["/admin/profile", "Profile", UserRound],
 ];
 
 export default function AdminNavigation() {

@@ -12,7 +12,7 @@ async function getOwner(auth) {
 
   const user = await User.findById(auth.userId);
 
-  if (!user || !user.isActive || user.role !== "owner") {
+  if (!user || !user.isActive || !["owner", "manager"].includes(user.role)) {
     return null;
   }
 

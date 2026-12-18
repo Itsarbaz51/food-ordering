@@ -130,7 +130,7 @@ export default function RestaurantSettings() {
 
           <section className="rounded-2xl border border-[#eee5d7] bg-white p-5 sm:p-7">
             <h2 className="text-lg font-black text-[#202219]">UPI payment receiver</h2>
-            <p className="mt-1 text-sm text-[#89877e]">Customer UPI payments go directly to this account. Your team confirms the payment after checking the bank or UPI app.</p>
+            <p className="mt-1 text-sm text-[#89877e]">Customer UPI payments go directly to this account. Your staff confirms the payment after checking the bank or UPI app.</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className={labelClass}>UPI ID<input type="text" maxLength={100} value={form.upiId} onChange={(e) => setField("upiId", e.target.value)} placeholder="restaurant@bank" className={inputClass} /></label>
               <label className={labelClass}>Receiver name<input maxLength={100} value={form.payeeName} onChange={(e) => setField("payeeName", e.target.value)} placeholder="Name shown in UPI app" className={inputClass} /></label>

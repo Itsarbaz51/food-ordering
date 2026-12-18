@@ -1,8 +1,8 @@
-export const PERMISSIONS = ["menu", "orders", "kitchen", "payments", "customers", "tables", "reports", "expenses", "team"];
+export const PERMISSIONS = ["overview", "menu", "orders", "kitchen", "payments", "customers", "tables", "reports", "expenses", "staff"];
 
 export const ROLE_PERMISSIONS = {
   owner: PERMISSIONS,
-  manager: PERMISSIONS.filter((permission) => permission !== "team"),
+  manager: PERMISSIONS.filter((permission) => permission !== "staff"),
   cashier: ["orders", "payments", "customers"],
   kitchen: ["kitchen", "orders"],
   waiter: ["orders", "customers"],
@@ -13,5 +13,6 @@ export function getPermissions(role, customPermissions = []) {
 }
 
 export function hasPermission(user, permission) {
-  return user?.role === "owner" || getPermissions(user?.role, user?.permissions).includes(permission);
+  const permissions = getPermissions(user?.role, user?.permissions);
+  return user?.role === "owner" || permissions.includes(permission) || (permission === "team" && permissions.includes("staff"));
 }

@@ -7,6 +7,7 @@ import Subscription from "@/models/Subscription";
 import Restaurant from "@/models/Restaurant";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import SubscriptionAccessGuard from "@/components/dashboard/SubscriptionAccessGuard";
+import DashboardPermissionGuard from "@/components/dashboard/DashboardPermissionGuard";
 
 export const instant = false;
 
@@ -21,7 +22,7 @@ export default async function DashboardLayout({ children }) {
   await connectDB();
 
   const user = await User.findById(auth.userId)
-    .select("_id isActive role restaurantId");
+    .select("_id isActive role restaurantId permissions");
 
   if (!user || !user.isActive) {
     redirect("/login");
@@ -51,9 +52,9 @@ export default async function DashboardLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-[#fffaf3] lg:grid lg:grid-cols-[250px_1fr]">
-      <SubscriptionAccessGuard endDate={subscriptionEndDate} daysLeft={subscriptionDaysLeft}>
-        <DashboardSidebar role={user.role} />
-        <div className="min-w-0">{children}</div>
+      <SubscriptionAccessGuard endDate={subscriptionEndDate} daysLeft={subscriptionDaysLeft} role={user.role}>
+        <DashboardSidebar role={user.role} permissions={user.permissions || []} />
+        <div className="min-w-0"><DashboardPermissionGuard role={user.role} permissions={user.permissions || []}>{children}</DashboardPermissionGuard></div>
       </SubscriptionAccessGuard>
     </div>
   );
