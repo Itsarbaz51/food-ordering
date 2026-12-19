@@ -35,12 +35,14 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
     }
   }
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState([]);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    setFieldErrors([]);
     setNotice("");
     setLoading(true);
 
@@ -64,7 +66,11 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
       });
       const result = await response.json();
 
-      if (!response.ok) throw new Error(result.message || "Something went wrong");
+      if (!response.ok) {
+        const details = Object.entries(result.errors || {}).flatMap(([field, messages]) => (messages || []).map((message) => `${field}: ${message}`));
+        setFieldErrors(details);
+        throw new Error(result.message || "Something went wrong");
+      }
 
       if (result.requiresEmailVerification) {
         setNotice(result.message || "Please check your email to verify your account.");
@@ -140,7 +146,7 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
               <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3"><LockKeyhole size={18} className="text-[#89877e]" /><input required minLength={8} type={showPassword ? "text" : "password"} value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} placeholder="At least 8 characters" className="w-full bg-transparent py-3.5 outline-none" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} className="p-1.5 text-[#89877e]">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span>
             </label><div className="flex items-center justify-between rounded-xl bg-[#fff2d9] p-3 text-sm font-bold text-[#77551b]"><span>Code valid for 5 minutes.</span><button type="button" onClick={resendOtp} disabled={resendingOtp} className="text-[#e9582a] underline disabled:opacity-50">{resendingOtp ? "Sending..." : "Send OTP again"}</button></div></>}
 
-            {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
+            {(error || fieldErrors.length > 0) && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700"><p>{error}</p>{fieldErrors.length > 0 && <ul className="mt-1 list-disc pl-5">{fieldErrors.map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}</ul>}</div>}
             <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#e9582a] px-5 py-4 font-bold text-white transition hover:bg-[#cf4821] disabled:cursor-wait disabled:opacity-60">
               {loading ? "Please wait…" : forgotMode ? (otpSent ? "Reset password" : "Send verification code") : isSignup ? "Create restaurant account" : "Sign in"} {!loading && <ArrowRight className="ml-1 inline" size={17} />}
             </button>

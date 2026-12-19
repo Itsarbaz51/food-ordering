@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",
+    "@visulima/disposable-email-domains": "^2.0.56",
     "bcryptjs": "^3.0.3",
     "cookie": "^2.0.2",
     "imagekit": "^6.0.0",
