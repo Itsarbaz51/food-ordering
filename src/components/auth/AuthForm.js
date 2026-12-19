@@ -130,11 +130,11 @@ export default function AuthForm({ mode = "login", portal = "restaurant" }) {
               </>
             )}
             <label className="block text-sm font-bold text-[#34362d]">{isSignup ? "Email address" : "Email or phone"}
-              <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><Mail size={18} className="text-[#89877e]" /><input type={isSignup ? "email" : "text"} required autoComplete={isSignup ? "email" : "username"} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={isSignup ? "you@restaurant.com" : "you@restaurant.com or 9876543210"} className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /></span>
+              <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><Mail size={18} className="text-[#89877e]" /><input type={isSignup ? "email" : "text"} required autoComplete={isSignup ? "email" : "username"} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={isSignup ? "you@restaurant.com" : "you@restaurant.com or 0000000000"} className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /></span>
             </label>
             {isSignup && (
               <label className="block text-sm font-bold text-[#34362d]">Mobile number
-                <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><span className="border-r border-[#e5dfd4] pr-3 text-sm font-semibold text-[#73746a]">+91</span><input type="tel" required inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="98765 43210" className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /></span>
+                <span className="mt-1.5 flex items-center rounded-xl border border-[#e5dfd4] bg-white px-3 focus-within:border-[#e9582a]"><span className="border-r border-[#e5dfd4] pr-3 text-sm font-semibold text-[#73746a]">+91</span><input type="tel" required inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="00000 00000" className="w-full bg-transparent px-3 py-3.5 font-normal outline-none" /></span>
               </label>
             )}
             {!forgotMode && <label className="block text-sm font-bold text-[#34362d]">Password

@@ -58,6 +58,12 @@ export async function POST(request) {
       );
     }
 
+    if (user.loginLockedUntil && user.loginLockedUntil <= new Date()) {
+      user.loginFailedAttempts = 0;
+      user.loginLockedUntil = null;
+      await user.save();
+    }
+
     if (user.loginLockedUntil && user.loginLockedUntil > new Date()) {
       return NextResponse.json({ success: false, message: "Too many failed attempts. Try again after 30 sec." }, { status: 429 });
     }
@@ -94,7 +100,7 @@ export async function POST(request) {
         if (user.loginFailedAttempts === 5) await sendLoginWarningEmail({ user, attempts: user.loginFailedAttempts, lockedUntil: user.loginLockedUntil });
       }
       await user.save();
-      if (user.loginFailedAttempts >= 5) return NextResponse.json({ success: false, message: "Too many failed attempts. A security warning was sent to your email. Try again after 30 seconds." }, { status: 429 });
+      if (user.loginFailedAttempts >= 5) return NextResponse.json({ success: false, message: "Too many failed login attempts. Please try again after some time." }, { status: 429 });
       return NextResponse.json(
         { success: false, message: "Invalid email/phone or password" },
         { status: 401 }
