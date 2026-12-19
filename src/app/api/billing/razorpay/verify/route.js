@@ -3,13 +3,11 @@ import { z } from "zod";
 import Payment from "@/models/Payment";
 import { getRestaurantUser } from "@/lib/restaurant-access";
 import { activatePaidSubscription, calculateSubscriptionPricing, markRazorpayPaymentPaid, razorpayRequest, verifyCheckoutSignature } from "@/lib/razorpay";
-import { createHmac, timingSafeEqual } from "node:crypto";
 
 const bodySchema = z.object({
   razorpay_order_id: z.string().min(8).max(64).optional(),
   razorpay_payment_id: z.string().min(8).max(64),
   razorpay_signature: z.string().length(64),
-  razorpay_subscription_id: z.string().optional(),
 }).strict();
 
 export async function POST(request) {
@@ -19,18 +17,7 @@ export async function POST(request) {
     const validation = bodySchema.safeParse(await request.json());
     if (!validation.success) return NextResponse.json({ success: false, message: "Invalid Razorpay payment details" }, { status: 400 });
     const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = validation.data;
-    if (validation.data.razorpay_subscription_id) {
-      const subscriptionId = validation.data.razorpay_subscription_id;
-      const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET).update(`${subscriptionId}|${paymentId}`).digest("hex");
-      if (expected !== signature) return NextResponse.json({ success: false, message: "Subscription signature verification failed" }, { status: 400 });
-      const subscription = await razorpayRequest(`subscriptions/${encodeURIComponent(subscriptionId)}`);
-      const plan = subscription.notes?.plan || "monthly";
-      const pricing = await calculateSubscriptionPricing(plan);
-      const createdPayment = await Payment.create({ restaurantId: user.restaurantId, amount: pricing.total, subscriptionMonths: 1, subscriptionPlan: plan, subscriptionDurationDays: pricing.durationDays, currency: "INR", method: "online", status: "paid", transactionId: paymentId, provider: "razorpay", providerOrderId: subscriptionId, paidAt: new Date(), notes: `Recurring ${plan} subscription` });
-      await activatePaidSubscription(createdPayment);
-      return NextResponse.json({ success: true, message: "Recurring subscription activated" });
-    }
-    if (!validation.data.razorpay_subscription_id && (!orderId || !verifyCheckoutSignature(orderId, paymentId, signature))) {
+    if (!verifyCheckoutSignature(orderId, paymentId, signature)) {
       return NextResponse.json({ success: false, message: "Payment signature verification failed" }, { status: 400 });
     }
 
