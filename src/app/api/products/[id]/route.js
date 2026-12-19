@@ -187,11 +187,6 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    await deleteImageKitFiles(product.images || []);
-    product.images = [];
-    product.image = "";
-    await product.save();
-
     return NextResponse.json({
       success: true,
       message: "Product deactivated successfully",

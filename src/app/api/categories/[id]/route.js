@@ -162,11 +162,6 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    await deleteImageKitFiles(category.images || []);
-    category.images = [];
-    category.image = "";
-    await category.save();
-
     return NextResponse.json({
       success: true,
       message: "Category deactivated successfully",
