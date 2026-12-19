@@ -55,6 +55,7 @@ export default function SubscriptionPage() {
             const verifyResult = await verifyResponse.json();
             if (!verifyResponse.ok) throw new Error(verifyResult.message || "Payment verification failed");
             await load();
+            window.location.reload();
           } catch (err) { setError(err.message || "Unable to verify subscription payment"); }
           finally { setPaying(false); }
         },
