@@ -32,17 +32,17 @@ export default function SubscriptionPage() {
     try {
       const scriptLoaded = await loadRazorpayCheckout();
       if (!scriptLoaded) throw new Error("Unable to load Razorpay Checkout");
-      const orderResponse = await fetch("/api/billing/razorpay/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: activePlan?.plan || "monthly" }) });
+      const orderResponse = await fetch("/api/billing/razorpay/subscription", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: activePlan?.plan || "monthly" }) });
       const orderResult = await orderResponse.json();
       if (!orderResponse.ok) throw new Error(orderResult.message || "Unable to start payment");
-      const orderId = orderResult.data.orderId;
+      const subscriptionId = orderResult.data.subscriptionId;
       const checkout = new window.Razorpay({
         key: orderResult.data.keyId,
         amount: orderResult.data.amount,
         currency: orderResult.data.currency,
         name: "Tably",
         description: `${activePlan?.plan || "monthly"} restaurant subscription · ₹${totalAmount}`,
-        order_id: orderId,
+        subscription_id: subscriptionId,
         prefill: { name: orderResult.data.customerName, email: orderResult.data.customerEmail },
         theme: { color: "#e9582a" },
         handler: async (response) => {
@@ -50,7 +50,7 @@ export default function SubscriptionPage() {
             const verifyResponse = await fetch("/api/billing/razorpay/verify", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(response),
+              body: JSON.stringify({ ...response, razorpay_subscription_id: subscriptionId }),
             });
             const verifyResult = await verifyResponse.json();
             if (!verifyResponse.ok) throw new Error(verifyResult.message || "Payment verification failed");
@@ -59,10 +59,9 @@ export default function SubscriptionPage() {
           } catch (err) { setError(err.message || "Unable to verify subscription payment"); }
           finally { setPaying(false); }
         },
-        modal: { ondismiss: async () => { await closePendingPayment(orderId, "Checkout cancelled by customer"); setPaying(false); await load(); } },
+        modal: { ondismiss: async () => { setPaying(false); await load(); } },
       });
       checkout.on("payment.failed", (response) => {
-        closePendingPayment(orderId, response.error?.description || "Razorpay payment failed");
         setError(response.error?.description || "Payment failed. You can try again.");
         setPaying(false);
       });
