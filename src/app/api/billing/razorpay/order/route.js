@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import Restaurant from "@/models/Restaurant";
 import { getRestaurantUser } from "@/lib/restaurant-access";
 import { calculateSubscriptionPricing, getRazorpayCredentials, razorpayRequest } from "@/lib/razorpay";
-import { canUseDailySubscription } from "@/lib/subscription-eligibility";
 import { z } from "zod";
+import PlatformSetting from "@/models/PlatformSetting";
+import { isNewSubscriptionCustomer } from "@/lib/subscription-eligibility";
 
 const bodySchema = z.object({
-  plan: z.enum(["daily", "monthly", "yearly"]).optional(),
+  plan: z.string().trim().min(2).max(40).optional(),
   months: z.coerce.number().int().min(1).max(3).optional(),
 }).strict().refine((data) => !(data.plan && data.months));
 
@@ -20,9 +21,9 @@ export async function POST(request) {
     if (!validation.success) return NextResponse.json({ success: false, message: "Select a valid subscription plan" }, { status: 400 });
     const months = validation.data.months || 1;
     const plan = validation.data.plan || "monthly";
-    if (plan === "daily" && !(await canUseDailySubscription(user.restaurantId))) {
-      return NextResponse.json({ success: false, message: "The daily plan is available only for a restaurant's first subscription purchase." }, { status: 403 });
-    }
+    const settings = await PlatformSetting.findOne({ key: "billing" }).lean();
+    const configuredPlan = settings?.subscriptionPlans?.find((item) => item.plan === plan);
+    if (configuredPlan?.onlyNewUsers && !(await isNewSubscriptionCustomer(user.restaurantId))) return NextResponse.json({ success: false, message: "This plan is available only for new subscription customers" }, { status: 403 });
     const pricing = await calculateSubscriptionPricing(validation.data.plan ? plan : months);
     const { keyId } = getRazorpayCredentials();
     const receipt = `s${user.restaurantId.toString().slice(-12)}${Date.now().toString(36)}`;

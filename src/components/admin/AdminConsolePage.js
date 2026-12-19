@@ -12,6 +12,7 @@ export default function AdminConsolePage({ kind }) {
   const [working, setWorking] = useState("");
   const [expiryDates, setExpiryDates] = useState({});
   const [missingSubscriptions, setMissingSubscriptions] = useState([]);
+  const [showMissingSubscriptions, setShowMissingSubscriptions] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [billingSettings, setBillingSettings] = useState({
@@ -285,9 +286,9 @@ export default function AdminConsolePage({ kind }) {
           {notice}
         </p>
       )}
-      {kind === "subscriptions" && missingSubscriptions.length > 0 && (
+      {kind === "subscriptions" && missingSubscriptions.length > 0 && showMissingSubscriptions && (
         <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <h2 className="font-black">Restaurants without a subscription</h2>
+          <div className="flex items-start justify-between gap-4"><h2 className="font-black">Restaurants without a subscription</h2><button type="button" onClick={() => setShowMissingSubscriptions(false)} className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100">Hide</button></div>
           <p className="mt-1 text-sm text-[#73746a]">
             Create a trial record first; then manage its expiry and access in
             the subscriptions table.
@@ -315,6 +316,9 @@ export default function AdminConsolePage({ kind }) {
           </div>
         </section>
       )}
+      {kind === "subscriptions" && missingSubscriptions.length > 0 && !showMissingSubscriptions && (
+        <button type="button" onClick={() => setShowMissingSubscriptions(true)} className="mt-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-800 hover:bg-amber-100">Show restaurants without a subscription</button>
+      )}
       {kind === "subscriptions" && (
         <form
           onSubmit={saveBillingSettings}
@@ -332,18 +336,17 @@ export default function AdminConsolePage({ kind }) {
               New Razorpay checkouts
             </span>
           </div>
+          <button type="button" onClick={() => setBillingSettings((current) => ({ ...current, subscriptionPlans: [...current.subscriptionPlans, { plan: "", amount: 0, durationDays: 30, isActive: true, isPopular: false, onlyNewUsers: false }] }))} className="mt-4 rounded-xl border border-[#e9582a] px-4 py-2.5 text-sm font-bold text-[#e9582a]">Add plan</button>
           <div className="mt-5 grid gap-4 lg:grid-cols-3">
             {(billingSettings.subscriptionPlans || []).map((plan, index) => (
               <section
-                key={plan.plan}
+                key={index}
                 className={`relative rounded-2xl border p-5 transition ${plan.isPopular ? "border-[#e9582a] bg-[#fff8f3] shadow-lg shadow-orange-100" : "border-[#eee5d7] bg-[#fffdfa]"}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[.14em] text-[#89877e]">{`${plan.durationDays} day${Number(plan.durationDays) === 1 ? "" : "s"} access`}</p>
-                    <h3 className="mt-1 text-xl font-black capitalize">
-                      {plan.plan} plan
-                    </h3>
+                    <input value={plan.plan} placeholder="Plan name" onChange={(event) => setBillingSettings((current) => ({ ...current, subscriptionPlans: current.subscriptionPlans.map((item, itemIndex) => itemIndex === index ? { ...item, plan: event.target.value } : item) }))} className={input} />
                   </div>
                   {plan.isPopular && (
                     <span className="rounded-full bg-[#e9582a] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white">
@@ -422,6 +425,8 @@ export default function AdminConsolePage({ kind }) {
                     />
                     {plan.isActive ? "Active" : "Inactive"}
                   </label>
+                  <button type="button" onClick={() => setBillingSettings((current) => ({ ...current, subscriptionPlans: current.subscriptionPlans.filter((_, itemIndex) => itemIndex !== index) }))} className="text-xs font-bold text-red-600">Remove</button>
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-[#e9582a]"><input type="checkbox" checked={plan.onlyNewUsers === true} onChange={(event) => setBillingSettings((current) => ({ ...current, subscriptionPlans: current.subscriptionPlans.map((item, itemIndex) => itemIndex === index ? { ...item, onlyNewUsers: event.target.checked } : item) }))} />Only new users</label>
                   <button
                     type="button"
                     disabled={!plan.isActive}
@@ -769,7 +774,7 @@ export default function AdminConsolePage({ kind }) {
                       {item.restaurantId?.name || "Restaurant removed"}
                     </td>
                     <td className="px-4 py-4">
-                      <select
+                      <input
                         value={item.plan}
                         disabled={working === item._id}
                         onChange={(event) =>
@@ -780,12 +785,7 @@ export default function AdminConsolePage({ kind }) {
                           )
                         }
                         className="rounded-lg border border-[#e5dfd4] bg-white px-2 py-2 text-xs capitalize"
-                      >
-                        <option value="trial">Trial</option>
-                        <option value="daily">Daily</option>
-                        <option value="monthly">Monthly</option>
-                        <option value="yearly">Yearly</option>
-                      </select>
+                      />
                     </td>
                     <td className="px-4 py-4 capitalize">{item.status}</td>
                     <td className="px-4 py-4">

@@ -15,3 +15,7 @@ export async function canUseDailySubscription(restaurantId) {
 
   return !previousSubscriptionPayment;
 }
+
+export async function isNewSubscriptionCustomer(restaurantId) {
+  return !(await Payment.exists({ restaurantId, provider: "razorpay", status: { $in: ["paid", "refunded"] }, $or: [{ subscriptionPlan: { $exists: true, $ne: null } }, { subscriptionMonths: { $gte: 1 } }] }));
+}

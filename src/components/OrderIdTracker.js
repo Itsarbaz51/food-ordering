@@ -1,0 +1,8 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+export default function OrderIdTracker() {
+  const router = useRouter(); const [orderId, setOrderId] = useState(""); const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
+  async function submit(event) { event.preventDefault(); setLoading(true); setError(""); const response = await fetch(`/api/public/order-tracking?orderId=${encodeURIComponent(orderId)}`); const result = await response.json(); if (!response.ok) setError(result.message || "Order not found"); else router.push(`/r/${encodeURIComponent(result.restaurantSlug)}/order/${result.trackingToken}`); setLoading(false); }
+  return <section className="mx-auto mt-10 max-w-xl rounded-3xl border border-[#eee5d7] bg-white p-6 text-left shadow-sm"><p className="text-sm font-bold uppercase tracking-[.16em] text-[#e9582a]">Live order tracking</p><h2 className="mt-2 text-2xl font-black">Track your order</h2><p className="mt-1 text-sm text-[#73746a]">Enter your customer order ID to see the latest status.</p><form onSubmit={submit} className="mt-4 flex flex-col gap-3 sm:flex-row"><input required value={orderId} onChange={(event) => setOrderId(event.target.value)} placeholder="Order ID" className="min-w-0 flex-1 rounded-xl border border-[#e5dfd4] px-4 py-3 outline-none focus:border-[#e9582a]" /> <button disabled={loading} className="rounded-xl bg-[#e9582a] px-5 py-3 font-bold text-white disabled:opacity-50">{loading ? "Finding..." : "Track order"}</button></form>{error && <p className="mt-3 text-sm text-red-700">{error}</p>}</section>;
+}

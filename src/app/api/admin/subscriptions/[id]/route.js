@@ -8,7 +8,7 @@ import { getSuperAdmin } from "@/lib/admin-access";
 import { normalizeSubscriptionPlans } from "@/lib/subscription-plans";
 
 const updateSchema = z.object({
-  plan: z.enum(["trial", "daily", "monthly", "yearly"]).optional(),
+  plan: z.string().trim().min(2).max(40).optional(),
   status: z.enum(["trial", "active", "expired", "cancelled"]).optional(),
   amount: z.coerce.number().min(0).optional(),
   endDate: z.coerce.date().optional(),

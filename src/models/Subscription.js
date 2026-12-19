@@ -11,7 +11,7 @@ const subscriptionSchema = new mongoose.Schema(
 
     plan: {
       type: String,
-      enum: ["trial", "daily", "monthly", "yearly"],
+      trim: true,
       default: "trial",
     },
 

@@ -3,6 +3,7 @@ import { getAuthUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import PlatformSetting from "@/models/PlatformSetting";
 import PublicRestaurantSearch from "@/components/PublicRestaurantSearch";
+import OrderIdTracker from "@/components/OrderIdTracker";
 import { normalizeSubscriptionPlans } from "@/lib/subscription-plans";
 import {
   ArrowRight,
@@ -362,6 +363,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <OrderIdTracker />
 
       <PublicRestaurantSearch />
 

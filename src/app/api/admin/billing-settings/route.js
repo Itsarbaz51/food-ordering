@@ -7,13 +7,14 @@ import { normalizeSubscriptionPlans } from "@/lib/subscription-plans";
 
 const schema = z.object({
   subscriptionPlans: z.array(z.object({
-    plan: z.enum(["daily", "monthly", "yearly"]),
+    plan: z.string().trim().min(2).max(40),
     amount: z.coerce.number().min(0).max(1000000),
     durationDays: z.coerce.number().int().min(1),
     isActive: z.boolean(),
     isPopular: z.boolean(),
-  }).strict()).length(3)
-    .refine((plans) => new Set(plans.map((plan) => plan.plan)).size === 3)
+    onlyNewUsers: z.boolean(),
+  }).strict()).min(1).max(20)
+    .refine((plans) => new Set(plans.map((plan) => plan.plan.toLowerCase())).size === plans.length)
     .refine((plans) => plans.some((plan) => plan.isActive))
     .refine((plans) => plans.filter((plan) => plan.isPopular).length <= 1 && plans.every((plan) => !plan.isPopular || plan.isActive)),
   subscriptionTaxPercent: z.coerce.number().min(0).max(100),
@@ -52,7 +53,7 @@ export async function PATCH(request) {
     if (!user) return NextResponse.json({ success: false, message: status === 401 ? "Unauthorized" : "Forbidden" }, { status });
     const validation = schema.safeParse(await request.json());
     if (!validation.success) return NextResponse.json({ success: false, message: "Invalid billing settings" }, { status: 400 });
-    const monthlyPlan = validation.data.subscriptionPlans.find((plan) => plan.plan === "monthly");
+    const monthlyPlan = validation.data.subscriptionPlans.find((plan) => plan.plan.toLowerCase() === "monthly") || validation.data.subscriptionPlans[0];
     const settings = await getOrCreateBillingSettings();
     settings.subscriptionPlans = validation.data.subscriptionPlans;
     settings.subscriptionBaseAmount = monthlyPlan.amount;

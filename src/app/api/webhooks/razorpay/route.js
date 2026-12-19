@@ -23,7 +23,7 @@ export async function POST(request) {
     const months = Number(order.notes?.months || 1);
     const pricing = await calculateSubscriptionPricing(order.notes?.plan ? plan : months);
     const durationDays = Number(order.notes?.durationDays || pricing.durationDays);
-    if (captured.amount !== Math.round(pricing.total * 100) || captured.currency !== "INR" || !order.notes?.restaurantId || !(order.notes?.plan ? ["daily", "monthly", "yearly"].includes(plan) : Number.isInteger(months) && months >= 1 && months <= 3) || !Number.isInteger(durationDays) || durationDays < 1) {
+    if (captured.amount !== Math.round(pricing.total * 100) || captured.currency !== "INR" || !order.notes?.restaurantId || !(order.notes?.plan ? typeof plan === "string" && plan.length >= 2 : Number.isInteger(months) && months >= 1 && months <= 3) || !Number.isInteger(durationDays) || durationDays < 1) {
       return NextResponse.json({ success: false, message: "Payment amount mismatch" }, { status: 400 });
     }
     if (!payment) {

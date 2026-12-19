@@ -43,7 +43,7 @@ export async function POST(request) {
     if (
       razorpayPayment.order_id !== orderId ||
       razorpayOrder.notes?.restaurantId !== user.restaurantId.toString() ||
-      !(razorpayOrder.notes?.plan ? ["daily", "monthly", "yearly"].includes(plan) : Number.isInteger(months) && months >= 1 && months <= 3) ||
+      !(razorpayOrder.notes?.plan ? typeof plan === "string" && plan.length >= 2 : Number.isInteger(months) && months >= 1 && months <= 3) ||
       !Number.isInteger(durationDays) || durationDays < 1 ||
       razorpayPayment.amount !== Math.round(pricing.total * 100) ||
       razorpayPayment.currency !== "INR" ||
