@@ -67,7 +67,7 @@ const restaurantSchema = new mongoose.Schema(
     subscriptionStatus: {
       type: String,
       enum: ["trial", "active", "expired", "cancelled"],
-      default: "trial",
+      default: "expired",
     },
   },
   { timestamps: true }

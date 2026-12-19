@@ -35,6 +35,17 @@ const paymentSchema = new mongoose.Schema(
       max: 3,
       default: null,
     },
+    subscriptionPlan: {
+      type: String,
+      enum: ["daily", "monthly", "yearly"],
+      default: null,
+    },
+    subscriptionDurationDays: {
+      type: Number,
+      min: 1,
+      max: 3650,
+      default: null,
+    },
 
     currency: {
       type: String,

@@ -3,6 +3,7 @@ import Payment from "@/models/Payment";
 import Subscription from "@/models/Subscription";
 import Restaurant from "@/models/Restaurant";
 import PlatformSetting from "@/models/PlatformSetting";
+import { normalizeSubscriptionPlans } from "@/lib/subscription-plans";
 
 export function getRazorpayCredentials() {
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -11,13 +12,18 @@ export function getRazorpayCredentials() {
   return { keyId, keySecret };
 }
 
-export async function calculateSubscriptionPricing(months = 1) {
+export async function calculateSubscriptionPricing(selection = "monthly") {
   const settings = await PlatformSetting.findOne({ key: "billing" }).lean();
-  const baseAmount = Number(settings?.subscriptionBaseAmount ?? 299) * months;
+  const plans = normalizeSubscriptionPlans(settings?.subscriptionPlans, settings?.subscriptionBaseAmount);
+  const isLegacyMonths = typeof selection === "number";
+  const plan = isLegacyMonths ? "monthly" : selection;
+  const selectedPlan = plans.find((item) => item.plan === plan);
+  if (!selectedPlan || !selectedPlan.isActive) throw new Error("This subscription plan is currently unavailable");
+  const baseAmount = Number(selectedPlan.amount) * (isLegacyMonths ? selection : 1);
   const tax = baseAmount * (Number(settings?.subscriptionTaxPercent ?? 2) / 100);
   const gst = tax * (Number(settings?.subscriptionGstPercent ?? 18) / 100);
   const total = Math.round((baseAmount + tax + gst) * 100) / 100;
-  return { baseAmount, tax, gst, total, taxPercent: Number(settings?.subscriptionTaxPercent ?? 2), gstPercent: Number(settings?.subscriptionGstPercent ?? 18), monthlyAmount: Number(settings?.subscriptionBaseAmount ?? 299) };
+  return { baseAmount, tax, gst, total, taxPercent: Number(settings?.subscriptionTaxPercent ?? 2), gstPercent: Number(settings?.subscriptionGstPercent ?? 18), monthlyAmount: Number(settings?.subscriptionBaseAmount ?? 0), plan, durationDays: selectedPlan.durationDays * (isLegacyMonths ? selection : 1), plans: plans.filter((item) => item.isActive) };
 }
 
 export async function razorpayRequest(path, { method = "GET", body } = {}) {
@@ -67,12 +73,16 @@ export async function activatePaidSubscription(payment) {
   const now = new Date();
   const periodStart = current?.endDate && current.endDate > now ? current.endDate : now;
   const periodEnd = new Date(periodStart);
-  periodEnd.setMonth(periodEnd.getMonth() + (payment.subscriptionMonths || 1));
+  const plan = payment.subscriptionPlan || "monthly";
+  const legacyDurationDays = plan === "daily" ? 1 : plan === "yearly" ? 365 : 30 * (payment.subscriptionMonths || 1);
+  const durationDays = payment.subscriptionDurationDays || legacyDurationDays;
+  periodEnd.setDate(periodEnd.getDate() + durationDays);
 
   const subscriptionData = {
-    plan: "monthly",
+    plan,
     status: "active",
     amount: payment.amount,
+    durationDays,
     startDate: periodStart,
     endDate: periodEnd,
     trialEndsAt: null,
@@ -85,7 +95,7 @@ export async function activatePaidSubscription(payment) {
     const claimed = await Subscription.findOneAndUpdate(
       { _id: current._id, paymentId: { $ne: payment._id } },
       { $set: subscriptionData },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!claimed) return;
   } else {
@@ -104,11 +114,11 @@ export async function activatePaidSubscription(payment) {
   );
 }
 
-export async function markRazorpayPaymentPaid(payment, paymentId) {
+export async function markRazorpayPaymentPaid(payment, paymentId, subscriptionDetails = {}) {
   const updated = await Payment.findOneAndUpdate(
     { _id: payment._id, status: "pending" },
-    { $set: { status: "paid", transactionId: paymentId, paidAt: new Date() } },
-    { new: true }
+    { $set: { status: "paid", transactionId: paymentId, paidAt: new Date(), ...subscriptionDetails } },
+    { returnDocument: "after" }
   );
   if (updated) await activatePaidSubscription(updated);
   return updated;

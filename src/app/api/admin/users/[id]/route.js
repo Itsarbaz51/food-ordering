@@ -17,7 +17,7 @@ export async function PATCH(request, { params }) {
     if (!mongoose.isValidObjectId(id)) return NextResponse.json({ success: false, message: "Invalid user ID" }, { status: 400 });
     const validation = updateSchema.safeParse(await request.json());
     if (!validation.success) return NextResponse.json({ success: false, message: "Invalid user update" }, { status: 400 });
-    const account = await User.findOneAndUpdate({ _id: id, role: { $ne: "super_admin" } }, { $set: validation.data }, { new: true, runValidators: true }).select("name email phone role restaurantId isActive");
+    const account = await User.findOneAndUpdate({ _id: id, role: { $ne: "super_admin" } }, { $set: validation.data }, { returnDocument: "after", runValidators: true }).select("name email phone role restaurantId isActive");
     if (!account) return NextResponse.json({ success: false, message: "Restaurant user not found" }, { status: 404 });
     return NextResponse.json({ success: true, data: account });
   } catch (error) {

@@ -12,7 +12,7 @@ const bodySchema = z.object({
 
 export async function POST(request) {
   try {
-    const { user, status } = await getRestaurantUser(["owner"]);
+    const { user, status } = await getRestaurantUser(["owner"], { allowExpiredSubscription: true });
     if (!user) return NextResponse.json({ success: false, message: status === 401 ? "Unauthorized" : "Forbidden" }, { status });
     const validation = bodySchema.safeParse(await request.json());
     if (!validation.success) return NextResponse.json({ success: false, message: "Invalid Razorpay payment details" }, { status: 400 });
@@ -36,14 +36,15 @@ export async function POST(request) {
 
     const razorpayPayment = await razorpayRequest(`payments/${encodeURIComponent(paymentId)}`);
     const razorpayOrder = await razorpayRequest(`orders/${encodeURIComponent(orderId)}`);
+    const plan = razorpayOrder.notes?.plan || "monthly";
     const months = Number(razorpayOrder.notes?.months || 1);
-    const pricing = await calculateSubscriptionPricing(months);
+    const pricing = await calculateSubscriptionPricing(razorpayOrder.notes?.plan ? plan : months);
+    const durationDays = Number(razorpayOrder.notes?.durationDays || pricing.durationDays);
     if (
       razorpayPayment.order_id !== orderId ||
       razorpayOrder.notes?.restaurantId !== user.restaurantId.toString() ||
-      !Number.isInteger(months) ||
-      months < 1 ||
-      months > 3 ||
+      !(razorpayOrder.notes?.plan ? ["daily", "monthly", "yearly"].includes(plan) : Number.isInteger(months) && months >= 1 && months <= 3) ||
+      !Number.isInteger(durationDays) || durationDays < 1 ||
       razorpayPayment.amount !== Math.round(pricing.total * 100) ||
       razorpayPayment.currency !== "INR" ||
       razorpayPayment.status !== "captured"
@@ -52,7 +53,11 @@ export async function POST(request) {
     }
 
     if (existingPayment) {
-      const updated = await markRazorpayPaymentPaid(existingPayment, paymentId);
+      const updated = await markRazorpayPaymentPaid(existingPayment, paymentId, {
+        subscriptionMonths: months,
+        subscriptionPlan: plan,
+        subscriptionDurationDays: durationDays,
+      });
       if (!updated) {
         const current = await Payment.findById(existingPayment._id);
         if (current?.status !== "paid" || current.transactionId !== paymentId) {
@@ -65,6 +70,8 @@ export async function POST(request) {
         restaurantId: user.restaurantId,
         amount: pricing.total,
         subscriptionMonths: months,
+        subscriptionPlan: plan,
+        subscriptionDurationDays: durationDays,
         currency: "INR",
         method: "online",
         status: "paid",
@@ -72,7 +79,7 @@ export async function POST(request) {
         provider: "razorpay",
         providerOrderId: orderId,
         paidAt: new Date(),
-        notes: `Tably ${months}-month subscription`,
+        notes: `Tably ${plan} subscription`,
       });
       await activatePaidSubscription(createdPayment);
     }

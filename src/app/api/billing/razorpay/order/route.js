@@ -2,20 +2,28 @@ import { NextResponse } from "next/server";
 import Restaurant from "@/models/Restaurant";
 import { getRestaurantUser } from "@/lib/restaurant-access";
 import { calculateSubscriptionPricing, getRazorpayCredentials, razorpayRequest } from "@/lib/razorpay";
+import { canUseDailySubscription } from "@/lib/subscription-eligibility";
 import { z } from "zod";
 
-const bodySchema = z.object({ months: z.coerce.number().int().min(1).max(3).default(1) }).strict();
+const bodySchema = z.object({
+  plan: z.enum(["daily", "monthly", "yearly"]).optional(),
+  months: z.coerce.number().int().min(1).max(3).optional(),
+}).strict().refine((data) => !(data.plan && data.months));
 
 export async function POST(request) {
   try {
-    const { user, status } = await getRestaurantUser(["owner"]);
+    const { user, status } = await getRestaurantUser(["owner"], { allowExpiredSubscription: true });
     if (!user) return NextResponse.json({ success: false, message: status === 401 ? "Unauthorized" : "Forbidden" }, { status });
     const restaurant = await Restaurant.findById(user.restaurantId).select("name subscriptionStatus").lean();
     if (!restaurant?.name) return NextResponse.json({ success: false, message: "Restaurant not found" }, { status: 404 });
     const validation = bodySchema.safeParse(await request.json().catch(() => ({})));
-    if (!validation.success) return NextResponse.json({ success: false, message: "Select between 1 and 3 months" }, { status: 400 });
-    const months = validation.data.months;
-    const pricing = await calculateSubscriptionPricing(months);
+    if (!validation.success) return NextResponse.json({ success: false, message: "Select a valid subscription plan" }, { status: 400 });
+    const months = validation.data.months || 1;
+    const plan = validation.data.plan || "monthly";
+    if (plan === "daily" && !(await canUseDailySubscription(user.restaurantId))) {
+      return NextResponse.json({ success: false, message: "The daily plan is available only for a restaurant's first subscription purchase." }, { status: 403 });
+    }
+    const pricing = await calculateSubscriptionPricing(validation.data.plan ? plan : months);
     const { keyId } = getRazorpayCredentials();
     const receipt = `s${user.restaurantId.toString().slice(-12)}${Date.now().toString(36)}`;
     const razorpayOrder = await razorpayRequest("orders", {
@@ -24,7 +32,13 @@ export async function POST(request) {
         amount: Math.round(pricing.total * 100),
         currency: "INR",
         receipt,
-        notes: { restaurantId: user.restaurantId.toString(), purchaseType: "monthly_subscription", months: String(months) },
+        notes: {
+          restaurantId: user.restaurantId.toString(),
+          purchaseType: "subscription",
+          ...(validation.data.plan ? { plan } : {}),
+          months: String(months),
+          durationDays: String(pricing.durationDays),
+        },
       },
     });
 

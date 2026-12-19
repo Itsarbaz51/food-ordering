@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import Restaurant from "@/models/Restaurant";
 import Category from "@/models/Category";
 import Product from "@/models/Product";
+import { hasActiveRestaurantSubscription } from "@/lib/subscription-access";
 
 export async function GET(request, { params }) {
   try {
@@ -20,12 +21,11 @@ export async function GET(request, { params }) {
     const restaurant = await Restaurant.findOne({
       slug: restaurantSlug,
       isActive: true,
-      subscriptionStatus: { $in: ["trial", "active"] },
     })
       .select("name slug description logo coverImage contact address currency taxPercentage paymentDetails")
       .lean();
 
-    if (!restaurant) {
+    if (!restaurant || !(await hasActiveRestaurantSubscription(restaurant._id))) {
       return NextResponse.json(
         { success: false, message: "Restaurant is unavailable" },
         { status: 404 }

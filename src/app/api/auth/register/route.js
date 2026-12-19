@@ -5,7 +5,6 @@ import { connectDB } from "@/lib/db";
 
 import User from "@/models/User";
 import Restaurant from "@/models/Restaurant";
-import Subscription from "@/models/Subscription";
 
 import { z } from "zod";
 import crypto from "node:crypto";
@@ -84,18 +83,7 @@ export async function POST(request) {
       ownerId: user._id,
       name: restaurantName,
       slug,
-    });
-
-    const trialEndsAt = new Date();
-    trialEndsAt.setDate(trialEndsAt.getDate() + 14);
-    await Subscription.create({
-      restaurantId: restaurant._id,
-      plan: "trial",
-      status: "trial",
-      amount: 0,
-      startDate: new Date(),
-      endDate: trialEndsAt,
-      trialEndsAt,
+      subscriptionStatus: "expired",
     });
 
     user.restaurantId = restaurant._id;

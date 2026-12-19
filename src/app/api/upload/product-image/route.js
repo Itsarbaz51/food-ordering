@@ -6,7 +6,7 @@ import User from "@/models/User";
 
 export async function POST(request) {
     try {
-        const auth = await getAuthUser();
+        const auth = await getAuthUser({ requireActiveSubscription: true });
 
         if (!auth?.userId) {
             return NextResponse.json(

@@ -13,6 +13,7 @@ import Table from "@/models/Table";
 
 import { createOrderSchema } from "@/validations/order.validation";
 import { verifyTableQrToken } from "@/lib/table-qr";
+import { hasActiveRestaurantSubscription } from "@/lib/subscription-access";
 
 export async function GET(request, { params }) {
     try {
@@ -29,10 +30,9 @@ export async function GET(request, { params }) {
         const restaurant = await Restaurant.findOne({
             slug: restaurantSlug,
             isActive: true,
-            subscriptionStatus: { $in: ["trial", "active"] },
         }).select("name");
 
-        if (!restaurant) {
+        if (!restaurant || !(await hasActiveRestaurantSubscription(restaurant._id))) {
             return NextResponse.json(
                 { success: false, message: "Restaurant is unavailable" },
                 { status: 404 }
@@ -100,10 +100,9 @@ export async function POST(request, { params }) {
         const restaurant = await Restaurant.findOne({
             slug: restaurantSlug,
             isActive: true,
-            subscriptionStatus: { $in: ["trial", "active"] },
         });
 
-        if (!restaurant) {
+        if (!restaurant || !(await hasActiveRestaurantSubscription(restaurant._id))) {
             return NextResponse.json(
                 { success: false, message: "Restaurant is unavailable" },
                 { status: 404 }
@@ -251,7 +250,7 @@ export async function POST(request, { params }) {
                 },
             },
             {
-                new: true,
+                returnDocument: "after",
                 upsert: true,
                 runValidators: true,
                 setDefaultsOnInsert: false,

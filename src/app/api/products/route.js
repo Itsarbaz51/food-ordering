@@ -20,7 +20,7 @@ async function getOwner(auth) {
 
 export async function GET(request) {
   try {
-    const auth = await getAuthUser();
+    const auth = await getAuthUser({ requireActiveSubscription: true });
 
     if (!auth?.userId) {
       return NextResponse.json(
@@ -83,7 +83,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const auth = await getAuthUser();
+    const auth = await getAuthUser({ requireActiveSubscription: true });
 
     if (!auth?.userId) {
       return NextResponse.json(

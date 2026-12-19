@@ -35,10 +35,10 @@ export async function POST(request) {
     if (name.length < 2 || restaurantName.length < 2 || !email || password.length < 8) return NextResponse.json({ success: false, message: "Name, restaurant name, email and 8-character password are required" }, { status: 400 });
     if (await User.exists({ email })) return NextResponse.json({ success: false, message: "Email already registered" }, { status: 409 });
     const owner = await User.create({ name, email, phone, password: await bcrypt.hash(password, 12), role: "owner" });
-    const restaurant = await Restaurant.create({ ownerId: owner._id, name: restaurantName, slug: `${slugify(restaurantName)}-${owner._id.toString().slice(-6)}` });
+    const restaurant = await Restaurant.create({ ownerId: owner._id, name: restaurantName, slug: `${slugify(restaurantName)}-${owner._id.toString().slice(-6)}`, subscriptionStatus: "trial" });
     const trialEndsAt = new Date();
     trialEndsAt.setDate(trialEndsAt.getDate() + 14);
-    await Subscription.create({ restaurantId: restaurant._id, plan: "trial", status: "trial", amount: 0, startDate: new Date(), endDate: trialEndsAt, trialEndsAt });
+    await Subscription.create({ restaurantId: restaurant._id, plan: "trial", status: "trial", amount: 0, durationDays: 14, startDate: new Date(), endDate: trialEndsAt, trialEndsAt });
     owner.restaurantId = restaurant._id;
     await owner.save();
     let welcomeEmail = { sent: false, reason: "Not sent" };

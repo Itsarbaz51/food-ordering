@@ -18,7 +18,7 @@ export async function PATCH(request, { params }) {
       const staff = await Staff.findOne({ _id: data.staffId, restaurantId: user.restaurantId, isActive: true });
       if (!staff) return NextResponse.json({ success: false, message: "Staff member not found" }, { status: 400 });
     }
-    const expense = await Expense.findOneAndUpdate({ _id: id, restaurantId: user.restaurantId }, { $set: data }, { new: true, runValidators: true });
+    const expense = await Expense.findOneAndUpdate({ _id: id, restaurantId: user.restaurantId }, { $set: data }, { returnDocument: "after", runValidators: true });
     if (!expense) return NextResponse.json({ success: false, message: "Expense not found" }, { status: 404 });
     return NextResponse.json({ success: true, data: expense });
   } catch (error) {

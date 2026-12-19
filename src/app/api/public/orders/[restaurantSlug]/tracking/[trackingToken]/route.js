@@ -4,6 +4,7 @@ import Order from "@/models/Order";
 import Payment from "@/models/Payment";
 import { connectDB } from "@/lib/db";
 import QRCode from "qrcode";
+import { hasActiveRestaurantSubscription } from "@/lib/subscription-access";
 
 export async function GET(request, { params }) {
   try {
@@ -12,10 +13,9 @@ export async function GET(request, { params }) {
     const restaurant = await Restaurant.findOne({
       slug: restaurantSlug,
       isActive: true,
-      subscriptionStatus: { $in: ["trial", "active"] },
     }).select("name logo currency");
 
-    if (!restaurant) {
+    if (!restaurant || !(await hasActiveRestaurantSubscription(restaurant._id))) {
       return NextResponse.json({ success: false, message: "Restaurant not found" }, { status: 404 });
     }
 

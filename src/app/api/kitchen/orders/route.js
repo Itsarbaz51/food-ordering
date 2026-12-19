@@ -12,7 +12,7 @@ export async function GET(request) {
   try {
     await connectDB();
 
-    const auth = await getAuthUser();
+    const auth = await getAuthUser({ requireActiveSubscription: true });
 
     if (!auth?.userId) {
       return NextResponse.json(

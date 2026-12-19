@@ -11,7 +11,7 @@ import { deleteImageKitFiles } from "@/lib/imagekit";
 
 export async function GET() {
     try {
-        const auth = await getAuthUser();
+        const auth = await getAuthUser({ requireActiveSubscription: true });
 
         if (!auth) {
             return NextResponse.json(
@@ -59,7 +59,7 @@ export async function GET() {
 
 export async function PATCH(request) {
     try {
-        const auth = await getAuthUser();
+        const auth = await getAuthUser({ requireActiveSubscription: true });
 
         if (!auth) {
             return NextResponse.json(

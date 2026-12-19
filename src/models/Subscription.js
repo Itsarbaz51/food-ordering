@@ -11,7 +11,7 @@ const subscriptionSchema = new mongoose.Schema(
 
     plan: {
       type: String,
-      enum: ["trial", "monthly", "yearly"],
+      enum: ["trial", "daily", "monthly", "yearly"],
       default: "trial",
     },
 
@@ -27,6 +27,13 @@ const subscriptionSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+    },
+
+    durationDays: {
+      type: Number,
+      min: 1,
+      max: 3650,
+      default: null,
     },
 
     currency: {

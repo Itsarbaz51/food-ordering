@@ -23,7 +23,7 @@ async function getOwner(auth) {
 // GET: List restaurant tables
 export async function GET(request) {
     try {
-        const auth = await getAuthUser();
+        const auth = await getAuthUser({ requireActiveSubscription: true });
 
         if (!auth?.userId) {
             return NextResponse.json(
@@ -77,7 +77,7 @@ export async function GET(request) {
 // POST: Create table
 export async function POST(request) {
     try {
-        const auth = await getAuthUser();
+        const auth = await getAuthUser({ requireActiveSubscription: true });
 
         if (!auth?.userId) {
             return NextResponse.json(

@@ -21,7 +21,7 @@ async function getOwner(auth) {
 
 export async function PATCH(request, { params }) {
   try {
-    const auth = await getAuthUser();
+    const auth = await getAuthUser({ requireActiveSubscription: true });
 
     if (!auth?.userId) {
       return NextResponse.json(
@@ -120,7 +120,7 @@ export async function PATCH(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    const auth = await getAuthUser();
+    const auth = await getAuthUser({ requireActiveSubscription: true });
 
     if (!auth?.userId) {
       return NextResponse.json(

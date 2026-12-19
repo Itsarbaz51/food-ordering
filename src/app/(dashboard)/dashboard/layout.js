@@ -36,7 +36,7 @@ export default async function DashboardLayout({ children }) {
     redirect("/login");
   }
 
-  const restaurant = await Restaurant.findById(user.restaurantId).select("isActive").lean();
+  const restaurant = await Restaurant.findById(user.restaurantId).select("isActive subscriptionStatus").lean();
   if (!restaurant?.isActive) {
     redirect("/login");
   }
@@ -49,11 +49,17 @@ export default async function DashboardLayout({ children }) {
   const subscriptionDaysLeft = subscription?.endDate
     ? Math.ceil((subscription.endDate.getTime() - new Date().getTime()) / 86400000)
     : null;
+  const hasSubscriptionAccess = Boolean(
+    subscription &&
+    ["trial", "active"].includes(subscription.status) &&
+    subscription.endDate &&
+    subscription.endDate > new Date()
+  );
 
   return (
-    <div className="min-h-screen bg-[#fffaf3] lg:grid lg:grid-cols-[250px_1fr]">
-      <SubscriptionAccessGuard endDate={subscriptionEndDate} daysLeft={subscriptionDaysLeft} role={user.role}>
-        <DashboardSidebar role={user.role} permissions={user.permissions || []} />
+    <div className={`min-h-screen bg-[#fffaf3] lg:grid ${hasSubscriptionAccess ? "lg:grid-cols-[250px_1fr]" : "lg:grid-cols-1"}`}>
+      <SubscriptionAccessGuard endDate={subscriptionEndDate} daysLeft={subscriptionDaysLeft} role={user.role} hasSubscriptionAccess={hasSubscriptionAccess}>
+        {hasSubscriptionAccess && <DashboardSidebar role={user.role} permissions={user.permissions || []} />}
         <div className="min-w-0"><DashboardPermissionGuard role={user.role} permissions={user.permissions || []}>{children}</DashboardPermissionGuard></div>
       </SubscriptionAccessGuard>
     </div>

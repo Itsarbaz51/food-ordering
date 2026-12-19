@@ -9,7 +9,7 @@ import Restaurant from "@/models/Restaurant";
 
 export async function GET(request, { params }) {
   try {
-    const auth = await getAuthUser();
+    const auth = await getAuthUser({ requireActiveSubscription: true });
 
     if (!auth) {
       return NextResponse.json(

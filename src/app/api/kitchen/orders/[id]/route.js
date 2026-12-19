@@ -43,7 +43,7 @@ export async function PATCH(request, { params }) {
   try {
     await connectDB();
 
-    const auth = await getAuthUser();
+    const auth = await getAuthUser({ requireActiveSubscription: true });
 
     if (!auth?.userId) {
       return NextResponse.json(

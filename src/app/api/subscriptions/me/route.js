@@ -6,7 +6,7 @@ import { getRestaurantUser } from "@/lib/restaurant-access";
 
 export async function GET() {
   try {
-    const { user, status } = await getRestaurantUser(["owner"]);
+    const { user, status } = await getRestaurantUser(["owner"], { allowExpiredSubscription: true });
     if (!user) return NextResponse.json({ success: false, message: status === 401 ? "Unauthorized" : "Forbidden" }, { status });
     const [restaurant, subscription, history] = await Promise.all([
       Restaurant.findById(user.restaurantId).select("name subscriptionStatus").lean(),

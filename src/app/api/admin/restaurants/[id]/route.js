@@ -16,7 +16,7 @@ export async function PATCH(request, { params }) {
     if (!mongoose.isValidObjectId(id)) return NextResponse.json({ success: false, message: "Invalid restaurant ID" }, { status: 400 });
     const validation = updateSchema.safeParse(await request.json());
     if (!validation.success) return NextResponse.json({ success: false, message: "Invalid restaurant update" }, { status: 400 });
-    const restaurant = await Restaurant.findByIdAndUpdate(id, { $set: validation.data }, { new: true, runValidators: true });
+    const restaurant = await Restaurant.findByIdAndUpdate(id, { $set: validation.data }, { returnDocument: "after", runValidators: true });
     if (!restaurant) return NextResponse.json({ success: false, message: "Restaurant not found" }, { status: 404 });
     return NextResponse.json({ success: true, data: restaurant });
   } catch (error) {

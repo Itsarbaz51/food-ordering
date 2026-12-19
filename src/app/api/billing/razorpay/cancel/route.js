@@ -10,14 +10,14 @@ const bodySchema = z.object({
 
 export async function POST(request) {
   try {
-    const { user, status } = await getRestaurantUser(["owner"]);
+    const { user, status } = await getRestaurantUser(["owner"], { allowExpiredSubscription: true });
     if (!user) return NextResponse.json({ success: false, message: status === 401 ? "Unauthorized" : "Forbidden" }, { status });
     const validation = bodySchema.safeParse(await request.json());
     if (!validation.success) return NextResponse.json({ success: false, message: "Invalid payment order" }, { status: 400 });
     const payment = await Payment.findOneAndUpdate(
       { restaurantId: user.restaurantId, provider: "razorpay", providerOrderId: validation.data.orderId, status: "pending" },
       { $set: { status: "failed", failureReason: validation.data.reason || "Checkout cancelled by customer" } },
-      { new: true }
+      { returnDocument: "after" }
     ).select("_id status failureReason");
     return NextResponse.json({ success: true, data: payment });
   } catch (error) {

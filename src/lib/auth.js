@@ -1,5 +1,7 @@
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
+import { connectDB } from "@/lib/db";
+import { hasActiveRestaurantSubscription } from "@/lib/subscription-access";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -41,13 +43,20 @@ export async function setAuthCookie(token) {
   });
 }
 
-export async function getAuthUser() {
+export async function getAuthUser({ requireActiveSubscription = false } = {}) {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
 
   if (!token) return null;
 
-  return verifyToken(token);
+  const auth = verifyToken(token);
+  if (!auth) return null;
+  if (requireActiveSubscription && auth.role !== "super_admin") {
+    await connectDB();
+    if (!(await hasActiveRestaurantSubscription(auth.restaurantId))) return null;
+  }
+
+  return auth;
 }
 
 export async function clearAuthCookie() {

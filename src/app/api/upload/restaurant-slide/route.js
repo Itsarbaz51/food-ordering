@@ -7,7 +7,7 @@ import Restaurant from "@/models/Restaurant";
 
 export async function POST(request) {
   try {
-    const auth = await getAuthUser();
+    const auth = await getAuthUser({ requireActiveSubscription: true });
     await connectDB();
     const user = auth?.userId ? await User.findById(auth.userId) : null;
     if (!user || !user.isActive || user.role !== "owner") return NextResponse.json({ success: false, message: "Only restaurant owners can upload slides" }, { status: 403 });
