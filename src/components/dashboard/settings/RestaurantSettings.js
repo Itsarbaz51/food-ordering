@@ -18,7 +18,7 @@ const initialForm = {
   pincode: "",
   latitude: "",
   longitude: "",
-  radiusMeters: "10",
+  radiusMeters: "0",
   upiId: "",
   payeeName: "",
   upiEnabled: false,
@@ -53,7 +53,7 @@ export default function RestaurantSettings() {
           pincode: restaurant.address?.pincode || "",
           latitude: restaurant.location?.latitude ?? "",
           longitude: restaurant.location?.longitude ?? "",
-          radiusMeters: String(restaurant.location?.radiusMeters ?? 10),
+          radiusMeters: String(restaurant.location?.radiusMeters ?? 0),
           upiId: restaurant.paymentDetails?.upiId || "",
           payeeName: restaurant.paymentDetails?.payeeName || "",
           upiEnabled: restaurant.paymentDetails?.upiEnabled || false,
@@ -76,7 +76,7 @@ export default function RestaurantSettings() {
 
   async function save(event) {
     event.preventDefault();
-    if (form.latitude === "" || form.longitude === "") {
+    if (Number(form.radiusMeters) > 0 && (form.latitude === "" || form.longitude === "")) {
       setError("Choose the restaurant location on the map or enter both latitude and longitude before saving.");
       setSaved(false);
       return;
@@ -169,7 +169,7 @@ export default function RestaurantSettings() {
               <label className={labelClass}>Pincode<input inputMode="numeric" maxLength={6} value={form.pincode} onChange={(e) => setField("pincode", e.target.value.replace(/\D/g, "").slice(0, 6))} className={inputClass} /></label>
               <label className={labelClass}>Latitude<input type="number" step="any" min="-90" max="90" value={form.latitude} onChange={(e) => setField("latitude", e.target.value)} placeholder="e.g. 28.6139" className={inputClass} /></label>
               <label className={labelClass}>Longitude<input type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(e) => setField("longitude", e.target.value)} placeholder="e.g. 77.2090" className={inputClass} /></label>
-              <label className={labelClass}>Customer radius (meters)<input required type="number" min="1" max="100000" step="1" value={form.radiusMeters} onChange={(e) => setField("radiusMeters", e.target.value)} className={inputClass} /></label>
+              <label className={labelClass}>Customer radius (meters)<input required type="number" min="0" max="100000" step="1" value={form.radiusMeters} onChange={(e) => setField("radiusMeters", e.target.value)} className={inputClass} /><span className="mt-1 block text-xs font-normal text-[#89877e]">0 disables the location check; a value above 0 requires a map location.</span></label>
               <div className="sm:col-span-2"><p className={`${labelClass} mb-2`}>Choose location on map</p><RestaurantLocationPicker latitude={form.latitude} longitude={form.longitude} onChange={setMapLocation} /></div>
             </div>
           </section>

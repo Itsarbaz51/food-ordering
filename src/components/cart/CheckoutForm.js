@@ -41,7 +41,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "", 
       .then((result) => {
         const restaurant = result.data?.restaurant;
         setUpiEnabled(Boolean(restaurant?.paymentDetails?.upiEnabled && restaurant?.paymentDetails?.upiId && restaurant?.paymentDetails?.payeeName));
-        setLocationCheckEnabled(Number.isFinite(restaurant?.location?.latitude) && Number.isFinite(restaurant?.location?.longitude));
+        setLocationCheckEnabled(Number(restaurant?.location?.radiusMeters || 0) > 0 && Number.isFinite(restaurant?.location?.latitude) && Number.isFinite(restaurant?.location?.longitude));
       })
       .catch(() => { setUpiEnabled(false); setLocationCheckEnabled(false); });
   }, [restaurantSlug]);

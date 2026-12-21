@@ -120,11 +120,14 @@ export async function POST(request, { params }) {
 
         const restaurantLocation = restaurant.location;
         const hasRestaurantLocation = Number.isFinite(restaurantLocation?.latitude) && Number.isFinite(restaurantLocation?.longitude);
-        if (hasRestaurantLocation) {
+        const radiusMeters = Number(restaurantLocation?.radiusMeters || 0);
+        if (radiusMeters > 0 && !hasRestaurantLocation) {
+            return NextResponse.json({ success: false, message: "This restaurant's location radius is not configured correctly." }, { status: 400 });
+        }
+        if (radiusMeters > 0) {
             if (!data.customerLocation) {
                 return NextResponse.json({ success: false, message: "Allow location access to check whether you are within this restaurant's service radius." }, { status: 400 });
             }
-            const radiusMeters = Number(restaurantLocation.radiusMeters || 10);
             const distance = distanceInMeters(restaurantLocation, data.customerLocation);
             if (distance > radiusMeters) {
                 return NextResponse.json({ success: false, message: `You are about ${Math.ceil(distance)} m away. Orders are accepted within ${radiusMeters} m of this restaurant.` }, { status: 403 });

@@ -42,7 +42,7 @@ const restaurantSchema = new mongoose.Schema(
     location: {
       latitude: { type: Number, min: -90, max: 90 },
       longitude: { type: Number, min: -180, max: 180 },
-      radiusMeters: { type: Number, min: 1, max: 100000, default: 10 },
+      radiusMeters: { type: Number, min: 0, max: 100000, default: 0 },
     },
 
     currency: {
@@ -93,7 +93,7 @@ if (mongoose.models.Restaurant && !mongoose.models.Restaurant.schema.path("locat
     location: {
       latitude: { type: Number, min: -90, max: 90 },
       longitude: { type: Number, min: -180, max: 180 },
-      radiusMeters: { type: Number, min: 1, max: 100000, default: 10 },
+      radiusMeters: { type: Number, min: 0, max: 100000, default: 0 },
     },
   });
 }

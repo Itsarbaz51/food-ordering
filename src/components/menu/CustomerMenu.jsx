@@ -24,7 +24,7 @@ function requestCustomerLocation(location, setLocationCheck) {
     const lngDelta = radians(location.longitude - customerLocation.longitude);
     const value = Math.sin(latDelta / 2) ** 2 + Math.cos(radians(customerLocation.latitude)) * Math.cos(radians(location.latitude)) * Math.sin(lngDelta / 2) ** 2;
     const distance = 6371000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
-    const radius = Number(location.radiusMeters || 10);
+    const radius = Number(location.radiusMeters ?? 0);
     setLocationCheck(distance <= radius
       ? { status: "inside", message: `You’re within the restaurant’s ${radius} m service radius. You can place an order.` }
       : { status: "outside", message: `You’re about ${Math.ceil(distance)} m away. Orders can be placed within ${radius} m of this restaurant.` });
@@ -90,6 +90,10 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
 
   useEffect(() => {
     const location = menu?.restaurant?.location;
+    if (Number(location?.radiusMeters || 0) === 0) {
+      setLocationCheck({ status: "inside", message: "Location check is off for this restaurant." });
+      return;
+    }
     if (!Number.isFinite(location?.latitude) || !Number.isFinite(location?.longitude)) return;
     if (!navigator.geolocation) {
       setLocationCheck({ status: "error", message: "This device cannot share its location. Orders require location access." });
@@ -106,7 +110,7 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
       const value = Math.sin(latDelta / 2) ** 2
         + Math.cos(toRadians(customerLocation.latitude)) * Math.cos(toRadians(location.latitude)) * Math.sin(lngDelta / 2) ** 2;
       const distance = 6371000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
-      const radius = Number(location.radiusMeters || 10);
+      const radius = Number(location.radiusMeters ?? 0);
       setLocationCheck(distance <= radius
         ? { status: "inside", message: `You’re within the restaurant’s ${radius} m service radius. You can place an order.` }
         : { status: "outside", message: `You’re about ${Math.ceil(distance)} m away. Orders can be placed within ${radius} m of this restaurant.` });
@@ -208,7 +212,9 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
 
   const { restaurant, categories } = menu;
   const hasRestaurantLocation = Number.isFinite(restaurant.location?.latitude) && Number.isFinite(restaurant.location?.longitude);
-  if (locationCheck.status !== "inside") {
+  const locationRadius = Number(restaurant.location?.radiusMeters ?? 0);
+  const locationCheckRequired = locationRadius > 0;
+  if (locationCheckRequired && locationCheck.status !== "inside") {
     const locationMessage = !hasRestaurantLocation
       ? "This restaurant has not set its location yet. Please contact the restaurant."
       : locationCheck.message || "Allow location access to check whether you are within the restaurant’s service radius.";
@@ -284,7 +290,7 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
             }`}
           >
             <span className={`grid h-24 w-24 place-items-center rounded-full border-4 text-4xl shadow-md transition duration-500 group-hover:scale-105 ${selectedCategory === "all" ? "border-[#e9582a] bg-[#fff0e7]" : "border-white bg-[#f6f2ea]"}`}>🍽️</span>
-            <span>All dishes</span>
+            <span>All Category</span>
           </button>
 
           {categories.map((category) => (

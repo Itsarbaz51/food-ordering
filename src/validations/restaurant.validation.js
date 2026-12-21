@@ -22,10 +22,14 @@ export const restaurantUpdateSchema = z.object({
     }).partial().optional(),
 
     location: z.object({
-        latitude: z.number().min(-90).max(90),
-        longitude: z.number().min(-180).max(180),
-        radiusMeters: z.number().int().min(1).max(100000),
-    }).strict().optional(),
+        latitude: z.number().min(-90).max(90).nullable().optional(),
+        longitude: z.number().min(-180).max(180).nullable().optional(),
+        radiusMeters: z.number().int().min(0).max(100000),
+    }).strict().superRefine((location, context) => {
+        if (location.radiusMeters > 0 && (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude))) {
+            context.addIssue({ code: z.ZodIssueCode.custom, message: "Latitude and longitude are required when customer radius is greater than 0" });
+        }
+    }).optional(),
 
     currency: z.enum(["INR"]).optional(),
 
