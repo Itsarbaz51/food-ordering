@@ -108,6 +108,21 @@ export async function PATCH(request) {
 
         const updateData = validation.data;
 
+        // Persist these fields directly so an older hot-reloaded Mongoose model
+        // cannot strip newly added nested location paths.
+        if (updateData.location) {
+            await Restaurant.collection.updateOne(
+                { _id: restaurant._id, ownerId: user._id },
+                {
+                    $set: {
+                        "location.latitude": updateData.location.latitude,
+                        "location.longitude": updateData.location.longitude,
+                        "location.radiusMeters": updateData.location.radiusMeters,
+                    },
+                }
+            );
+        }
+
         if (updateData.heroSlides) {
             const nextIds = new Set(updateData.heroSlides.map((slide) => slide.fileId));
             const removed = (restaurant.heroSlides || []).filter((slide) => !nextIds.has(slide.fileId));
@@ -119,6 +134,7 @@ export async function PATCH(request) {
         }
 
         for (const [key, value] of Object.entries(updateData)) {
+            if (key === "location") continue;
             if (
                 ["contact", "address"].includes(key) &&
                 value
@@ -137,7 +153,12 @@ export async function PATCH(request) {
         return NextResponse.json({
             success: true,
             message: "Restaurant updated successfully",
-            data: { restaurant },
+            data: {
+                restaurant: {
+                    ...restaurant.toObject(),
+                    ...(updateData.location ? { location: updateData.location } : {}),
+                },
+            },
         });
     } catch (error) {
         console.error("Restaurant PATCH Error:", error);

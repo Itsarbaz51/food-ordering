@@ -22,7 +22,7 @@ export async function GET(request, { params }) {
       slug: restaurantSlug,
       isActive: true,
     })
-      .select("name slug description logo coverImage contact address currency taxPercentage paymentDetails")
+      .select("name slug description logo coverImage contact address location currency taxPercentage paymentDetails")
       .lean();
 
     if (!restaurant || !(await hasActiveRestaurantSubscription(restaurant._id))) {

@@ -10,6 +10,32 @@ const formatPrice = (amount, currency = "INR") =>
     maximumFractionDigits: 2,
   }).format(amount || 0);
 
+function requestCustomerLocation(location, setLocationCheck) {
+  if (!navigator.geolocation) {
+    setLocationCheck({ status: "error", message: "This device cannot share its location." });
+    return;
+  }
+  setLocationCheck({ status: "checking", message: "Checking your distance from the restaurant…" });
+  navigator.geolocation.getCurrentPosition((position) => {
+    const customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+    sessionStorage.setItem("restaurant-customer-location", JSON.stringify(customerLocation));
+    const radians = (degrees) => degrees * Math.PI / 180;
+    const latDelta = radians(location.latitude - customerLocation.latitude);
+    const lngDelta = radians(location.longitude - customerLocation.longitude);
+    const value = Math.sin(latDelta / 2) ** 2 + Math.cos(radians(customerLocation.latitude)) * Math.cos(radians(location.latitude)) * Math.sin(lngDelta / 2) ** 2;
+    const distance = 6371000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+    const radius = Number(location.radiusMeters || 10);
+    setLocationCheck(distance <= radius
+      ? { status: "inside", message: `You’re within the restaurant’s ${radius} m service radius. You can place an order.` }
+      : { status: "outside", message: `You’re about ${Math.ceil(distance)} m away. Orders can be placed within ${radius} m of this restaurant.` });
+  }, (error) => setLocationCheck({
+    status: "error",
+    message: error.code === error.PERMISSION_DENIED
+      ? "Location permission is blocked. Allow it for this site in your browser settings, then try again."
+      : "Location access is needed to check your distance. Tap the button to try again.",
+  }), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+
 export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", initialQrToken = "" }) {
   const [menu, setMenu] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -20,6 +46,7 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
+  const [locationCheck, setLocationCheck] = useState({ status: "idle", message: "" });
   const popularRef = useRef(null);
 
   useEffect(() => {
@@ -60,6 +87,33 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
 
     loadMenu();
   }, [restaurantSlug]);
+
+  useEffect(() => {
+    const location = menu?.restaurant?.location;
+    if (!Number.isFinite(location?.latitude) || !Number.isFinite(location?.longitude)) return;
+    if (!navigator.geolocation) {
+      setLocationCheck({ status: "error", message: "This device cannot share its location. Orders require location access." });
+      return;
+    }
+
+    setLocationCheck({ status: "checking", message: "Checking your distance from the restaurant…" });
+    navigator.geolocation.getCurrentPosition((position) => {
+      const customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      sessionStorage.setItem("restaurant-customer-location", JSON.stringify(customerLocation));
+      const toRadians = (degrees) => degrees * Math.PI / 180;
+      const latDelta = toRadians(location.latitude - customerLocation.latitude);
+      const lngDelta = toRadians(location.longitude - customerLocation.longitude);
+      const value = Math.sin(latDelta / 2) ** 2
+        + Math.cos(toRadians(customerLocation.latitude)) * Math.cos(toRadians(location.latitude)) * Math.sin(lngDelta / 2) ** 2;
+      const distance = 6371000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+      const radius = Number(location.radiusMeters || 10);
+      setLocationCheck(distance <= radius
+        ? { status: "inside", message: `You’re within the restaurant’s ${radius} m service radius. You can place an order.` }
+        : { status: "outside", message: `You’re about ${Math.ceil(distance)} m away. Orders can be placed within ${radius} m of this restaurant.` });
+    }, () => {
+      setLocationCheck({ status: "error", message: "Location access is needed to check whether you can order from this restaurant." });
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }, [menu]);
 
   const filteredProducts = useMemo(() => {
     if (!menu) return [];
@@ -153,9 +207,19 @@ export default function CustomerMenu({ restaurantSlug, initialTableNumber = "", 
   }
 
   const { restaurant, categories } = menu;
+  const hasRestaurantLocation = Number.isFinite(restaurant.location?.latitude) && Number.isFinite(restaurant.location?.longitude);
+  if (locationCheck.status !== "inside") {
+    const locationMessage = !hasRestaurantLocation
+      ? "This restaurant has not set its location yet. Please contact the restaurant."
+      : locationCheck.message || "Allow location access to check whether you are within the restaurant’s service radius.";
+
+    return <main className="flex min-h-screen items-center justify-center bg-[#fffaf3] p-5 text-[#202219]"><section className={`w-full max-w-md rounded-2xl border p-6 text-center shadow-sm ${locationCheck.status === "outside" || locationCheck.status === "error" || !hasRestaurantLocation ? "border-red-200 bg-white" : "border-blue-200 bg-white"}`}><MapPin className="mx-auto h-9 w-9 text-[#e9582a]" /><h1 className="mt-3 text-xl font-black">Check restaurant distance</h1><p role="status" className="mt-2 text-sm text-[#56584e]">{locationMessage}</p>{hasRestaurantLocation && locationCheck.status !== "checking" && <button type="button" onClick={() => requestCustomerLocation(restaurant.location, setLocationCheck)} className="mt-5 rounded-xl bg-[#e9582a] px-5 py-3 text-sm font-bold text-white">Allow location and check again</button>}</section></main>;
+  }
 
   return (
     <main className="min-h-screen bg-[#fffaf3] pb-28 text-[#202219]">
+      {Number.isFinite(restaurant.location?.latitude) && Number.isFinite(restaurant.location?.longitude) && <div role="status" className={`px-4 py-3 text-center text-sm font-semibold ${locationCheck.status === "inside" ? "bg-green-50 text-green-800" : locationCheck.status === "outside" || locationCheck.status === "error" ? "bg-red-50 text-red-700" : "bg-blue-50 text-blue-800"}`}>{locationCheck.message || "Checking your distance from the restaurant…"}</div>}
+      {Number.isFinite(restaurant.location?.latitude) && Number.isFinite(restaurant.location?.longitude) && locationCheck.status !== "inside" && <div className="bg-blue-50 px-4 pb-3 text-center"><button type="button" onClick={() => requestCustomerLocation(restaurant.location, setLocationCheck)} className="rounded-lg border border-blue-300 px-3 py-1.5 text-xs font-bold text-blue-900">Allow location and check</button></div>}
       <header className="restaurant-hero relative overflow-hidden bg-black text-white shadow-xl">
         {restaurant.coverImage && (
           <img

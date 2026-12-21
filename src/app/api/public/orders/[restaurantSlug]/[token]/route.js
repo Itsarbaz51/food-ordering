@@ -69,6 +69,15 @@ function generateOrderNumber() {
     return `ORD-${date}-${random}`;
 }
 
+function distanceInMeters(first, second) {
+    const radians = (degrees) => degrees * Math.PI / 180;
+    const latitudeDelta = radians(second.latitude - first.latitude);
+    const longitudeDelta = radians(second.longitude - first.longitude);
+    const value = Math.sin(latitudeDelta / 2) ** 2
+        + Math.cos(radians(first.latitude)) * Math.cos(radians(second.latitude)) * Math.sin(longitudeDelta / 2) ** 2;
+    return 6371000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+}
+
 export async function POST(request, { params }) {
     try {
         await connectDB();
@@ -107,6 +116,19 @@ export async function POST(request, { params }) {
                 { success: false, message: "Restaurant is unavailable" },
                 { status: 404 }
             );
+        }
+
+        const restaurantLocation = restaurant.location;
+        const hasRestaurantLocation = Number.isFinite(restaurantLocation?.latitude) && Number.isFinite(restaurantLocation?.longitude);
+        if (hasRestaurantLocation) {
+            if (!data.customerLocation) {
+                return NextResponse.json({ success: false, message: "Allow location access to check whether you are within this restaurant's service radius." }, { status: 400 });
+            }
+            const radiusMeters = Number(restaurantLocation.radiusMeters || 10);
+            const distance = distanceInMeters(restaurantLocation, data.customerLocation);
+            if (distance > radiusMeters) {
+                return NextResponse.json({ success: false, message: `You are about ${Math.ceil(distance)} m away. Orders are accepted within ${radiusMeters} m of this restaurant.` }, { status: 403 });
+            }
         }
 
         const table = data.orderType === "dine_in"

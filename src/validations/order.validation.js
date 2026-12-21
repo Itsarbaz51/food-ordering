@@ -19,6 +19,10 @@ export const createOrderSchema = z.object({
   ).min(1).max(50),
   specialInstructions: z.string().trim().max(500).optional().default(""),
   paymentMethod: z.enum(["cod", "online"]).default("cod"),
+  customerLocation: z.object({
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  }).strict().optional(),
 }).strict().superRefine((data, context) => {
   if (data.orderType === "dine_in" && !data.tableNumber) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["tableNumber"], message: "Table QR is required for dine-in orders" });

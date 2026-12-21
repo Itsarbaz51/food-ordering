@@ -13,6 +13,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "", 
   const [orderType, setOrderType] = useState(initialTableNumber ? "dine_in" : "takeaway");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [upiEnabled, setUpiEnabled] = useState(false);
+  const [locationCheckEnabled, setLocationCheckEnabled] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -37,8 +38,12 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "", 
   useEffect(() => {
     fetch(`/api/public/menu/${encodeURIComponent(restaurantSlug)}/web`)
       .then((response) => response.json())
-      .then((result) => setUpiEnabled(Boolean(result.data?.restaurant?.paymentDetails?.upiEnabled && result.data?.restaurant?.paymentDetails?.upiId && result.data?.restaurant?.paymentDetails?.payeeName)))
-      .catch(() => setUpiEnabled(false));
+      .then((result) => {
+        const restaurant = result.data?.restaurant;
+        setUpiEnabled(Boolean(restaurant?.paymentDetails?.upiEnabled && restaurant?.paymentDetails?.upiId && restaurant?.paymentDetails?.payeeName));
+        setLocationCheckEnabled(Number.isFinite(restaurant?.location?.latitude) && Number.isFinite(restaurant?.location?.longitude));
+      })
+      .catch(() => { setUpiEnabled(false); setLocationCheckEnabled(false); });
   }, [restaurantSlug]);
 
   const handleSubmit = async (event) => {
@@ -68,6 +73,19 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "", 
     try {
       setLoading(true);
 
+      const customerLocation = locationCheckEnabled ? await new Promise((resolve, reject) => {
+        try {
+          const savedLocation = JSON.parse(sessionStorage.getItem("restaurant-customer-location") || "null");
+          if (Number.isFinite(savedLocation?.latitude) && Number.isFinite(savedLocation?.longitude)) return resolve(savedLocation);
+        } catch {}
+        if (!navigator.geolocation) return reject(new Error("This device does not support location access."));
+        navigator.geolocation.getCurrentPosition(
+          (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+          () => reject(new Error("Allow location access to place an order at this restaurant.")),
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+      }) : undefined;
+
       const response = await fetch(
         `/api/public/orders/${encodeURIComponent(restaurantSlug)}/web`,
         {
@@ -84,6 +102,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "", 
             ...(orderType === "delivery" ? { deliveryAddress: deliveryAddress.trim() } : {}),
             specialInstructions,
             paymentMethod,
+            ...(customerLocation ? { customerLocation } : {}),
             items: cart.map((item) => ({
               productId: item.productId,
               quantity: item.quantity,
@@ -118,6 +137,7 @@ export default function CheckoutForm({ restaurantSlug, initialTableNumber = "", 
         <p className="mt-1 text-sm text-[#73746a]">
           Enter your details to place your food order.
         </p></div>
+        {locationCheckEnabled && <p className="mb-4 rounded-xl bg-blue-50 p-3 text-xs text-blue-900">Your location was checked when you opened the menu. The restaurant checks the service radius again before accepting takeaway, dine-in, or delivery orders.</p>}
 
         <div className="checkout-summary rounded-2xl border border-[#eee5d7] bg-[#faf8f3] p-4">
           <h2 className="font-black">Order summary</h2>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, CreditCard, ExternalLink, Save } from "lucide-react";
+import RestaurantLocationPicker from "./RestaurantLocationPicker";
 
 const initialForm = {
   name: "",
@@ -15,6 +16,9 @@ const initialForm = {
   city: "",
   state: "",
   pincode: "",
+  latitude: "",
+  longitude: "",
+  radiusMeters: "10",
   upiId: "",
   payeeName: "",
   upiEnabled: false,
@@ -47,6 +51,9 @@ export default function RestaurantSettings() {
           city: restaurant.address?.city || "",
           state: restaurant.address?.state || "",
           pincode: restaurant.address?.pincode || "",
+          latitude: restaurant.location?.latitude ?? "",
+          longitude: restaurant.location?.longitude ?? "",
+          radiusMeters: String(restaurant.location?.radiusMeters ?? 10),
           upiId: restaurant.paymentDetails?.upiId || "",
           payeeName: restaurant.paymentDetails?.payeeName || "",
           upiEnabled: restaurant.paymentDetails?.upiEnabled || false,
@@ -62,8 +69,18 @@ export default function RestaurantSettings() {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
+  function setMapLocation(nextLatitude, nextLongitude) {
+    setSaved(false);
+    setForm((current) => ({ ...current, latitude: String(nextLatitude), longitude: String(nextLongitude) }));
+  }
+
   async function save(event) {
     event.preventDefault();
+    if (form.latitude === "" || form.longitude === "") {
+      setError("Choose the restaurant location on the map or enter both latitude and longitude before saving.");
+      setSaved(false);
+      return;
+    }
     setSaving(true);
     setError("");
     setSaved(false);
@@ -78,6 +95,11 @@ export default function RestaurantSettings() {
           coverImage: form.coverImage,
           contact: { phone: form.phone, email: form.email },
           address: { street: form.street, city: form.city, state: form.state, pincode: form.pincode },
+          location: {
+            latitude: form.latitude === "" ? null : Number(form.latitude),
+            longitude: form.longitude === "" ? null : Number(form.longitude),
+            radiusMeters: Number(form.radiusMeters),
+          },
           paymentDetails: {
             upiId: form.upiId.trim().toLowerCase(),
             payeeName: form.payeeName.trim(),
@@ -139,12 +161,16 @@ export default function RestaurantSettings() {
           </section>
 
           <section className="rounded-2xl border border-[#eee5d7] bg-white p-5 sm:p-7">
-            <h2 className="text-lg font-black text-[#202219]">Location</h2><p className="mt-1 text-sm text-[#89877e]">Keep your restaurant address up to date.</p>
+            <h2 className="text-lg font-black text-[#202219]">Location</h2><p className="mt-1 text-sm text-[#89877e]">Set your address and the GPS radius used to check nearby customers.</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className={`${labelClass} sm:col-span-2`}>Street address<input value={form.street} onChange={(e) => setField("street", e.target.value)} className={inputClass} /></label>
               <label className={labelClass}>City<input value={form.city} onChange={(e) => setField("city", e.target.value)} className={inputClass} /></label>
               <label className={labelClass}>State<input value={form.state} onChange={(e) => setField("state", e.target.value)} className={inputClass} /></label>
               <label className={labelClass}>Pincode<input inputMode="numeric" maxLength={6} value={form.pincode} onChange={(e) => setField("pincode", e.target.value.replace(/\D/g, "").slice(0, 6))} className={inputClass} /></label>
+              <label className={labelClass}>Latitude<input type="number" step="any" min="-90" max="90" value={form.latitude} onChange={(e) => setField("latitude", e.target.value)} placeholder="e.g. 28.6139" className={inputClass} /></label>
+              <label className={labelClass}>Longitude<input type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(e) => setField("longitude", e.target.value)} placeholder="e.g. 77.2090" className={inputClass} /></label>
+              <label className={labelClass}>Customer radius (meters)<input required type="number" min="1" max="100000" step="1" value={form.radiusMeters} onChange={(e) => setField("radiusMeters", e.target.value)} className={inputClass} /></label>
+              <div className="sm:col-span-2"><p className={`${labelClass} mb-2`}>Choose location on map</p><RestaurantLocationPicker latitude={form.latitude} longitude={form.longitude} onChange={setMapLocation} /></div>
             </div>
           </section>
 

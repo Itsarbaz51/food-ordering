@@ -39,6 +39,11 @@ const restaurantSchema = new mongoose.Schema(
       state: String,
       pincode: String,
     },
+    location: {
+      latitude: { type: Number, min: -90, max: 90 },
+      longitude: { type: Number, min: -180, max: 180 },
+      radiusMeters: { type: Number, min: 1, max: 100000, default: 10 },
+    },
 
     currency: {
       type: String,
@@ -78,6 +83,17 @@ if (mongoose.models.Restaurant && !mongoose.models.Restaurant.schema.path("heroS
     heroSlides: {
       type: [{ url: { type: String, required: true }, fileId: { type: String, required: true } }],
       default: [],
+    },
+  });
+}
+
+// Keep the new location fields available when Next.js hot-reloads this model.
+if (mongoose.models.Restaurant && !mongoose.models.Restaurant.schema.path("location.latitude")) {
+  mongoose.models.Restaurant.schema.add({
+    location: {
+      latitude: { type: Number, min: -90, max: 90 },
+      longitude: { type: Number, min: -180, max: 180 },
+      radiusMeters: { type: Number, min: 1, max: 100000, default: 10 },
     },
   });
 }
