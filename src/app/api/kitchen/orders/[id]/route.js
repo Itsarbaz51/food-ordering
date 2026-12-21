@@ -17,9 +17,12 @@ const updateSchema = z.object({
     "served",
     "completed",
     "cancelled",
-  ]),
+  ]).optional(),
+  estimatedPreparationTime: z.coerce.number().int().min(1).max(300).optional(),
   cancellationReason: z.string().trim().max(500).optional(),
-}).strict();
+}).strict().refine((data) => data.orderStatus || data.estimatedPreparationTime !== undefined, {
+  message: "Provide an order status or preparation time",
+});
 
 const transitions = {
   pending: ["confirmed", "cancelled"],
@@ -84,7 +87,7 @@ export async function PATCH(request, { params }) {
       return NextResponse.json(
         {
           success: false,
-          message: "Invalid order status",
+          message: "Invalid order update",
           errors: validation.error.flatten(),
         },
         { status: 400 }
@@ -104,6 +107,15 @@ export async function PATCH(request, { params }) {
     }
 
     const nextStatus = validation.data.orderStatus;
+    if (validation.data.estimatedPreparationTime !== undefined) {
+      order.estimatedPreparationTime = validation.data.estimatedPreparationTime;
+    }
+
+    if (!nextStatus) {
+      await order.save();
+      return NextResponse.json({ success: true, message: "Preparation time updated", order: { id: order._id, estimatedPreparationTime: order.estimatedPreparationTime } });
+    }
+
     const allowedNextStatuses = transitions[order.orderStatus] || [];
 
     if (!allowedNextStatuses.includes(nextStatus)) {

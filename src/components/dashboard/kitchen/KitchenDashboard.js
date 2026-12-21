@@ -33,6 +33,7 @@ export default function KitchenDashboard() {
   const [error, setError] = useState("");
   const [clock, setClock] = useState(() => Date.now());
   const [selectedOrders, setSelectedOrders] = useState([]);
+  const [editingTime, setEditingTime] = useState({});
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -90,6 +91,25 @@ export default function KitchenDashboard() {
       await fetchOrders();
     } catch (err) {
       alert(err.message || "Unable to update order");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const updatePreparationTime = async (orderId, minutes) => {
+    try {
+      setUpdatingId(orderId);
+      const response = await fetch(`/api/kitchen/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estimatedPreparationTime: Number(minutes) }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Preparation time update failed");
+      setEditingTime((current) => ({ ...current, [orderId]: undefined }));
+      await fetchOrders();
+    } catch (err) {
+      alert(err.message || "Unable to update preparation time");
     } finally {
       setUpdatingId(null);
     }
@@ -206,7 +226,15 @@ export default function KitchenDashboard() {
                 {order.orderType === "delivery" && order.deliveryAddress && <p className="mt-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-900"><strong>Delivery address:</strong> {order.deliveryAddress}</p>}
                 {order.orderStatus === "cancelled" && order.cancellationReason && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800"><strong>Cancellation reason:</strong> {order.cancellationReason}</p>}
 
-                {order.estimatedPreparationTime > 0 && <p className="mt-3 rounded-lg bg-orange-50 p-3 text-sm text-orange-900"><strong>Preparation timer:</strong> {(() => { const remaining = new Date(order.createdAt).getTime() + Number(order.estimatedPreparationTime) * 60000 - clock; return remaining > 0 ? formatRemaining(remaining) : ["pending", "confirmed", "preparing"].includes(order.orderStatus) ? "Due now" : "Ready"; })()}</p>}
+                {order.estimatedPreparationTime > 0 && <div className="mt-3 rounded-lg bg-orange-50 p-3 text-sm text-orange-900">
+                  <div><strong>Preparation timer:</strong> {(() => { const remaining = new Date(order.createdAt).getTime() + Number(order.estimatedPreparationTime) * 60000 - clock; return remaining > 0 ? formatRemaining(remaining) : ["pending", "confirmed", "preparing"].includes(order.orderStatus) ? "Due now" : "Ready"; })()}</div>
+                  {editingTime[order._id] === undefined ? <button type="button" onClick={() => setEditingTime((current) => ({ ...current, [order._id]: String(order.estimatedPreparationTime) }))} className="mt-2 text-xs font-semibold underline">Edit preparation time</button> : <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <label className="text-xs font-medium" htmlFor={`prep-time-${order._id}`}>Minutes</label>
+                    <input id={`prep-time-${order._id}`} type="number" min="1" max="300" step="1" value={editingTime[order._id]} onChange={(event) => setEditingTime((current) => ({ ...current, [order._id]: event.target.value }))} className="w-20 rounded border border-orange-200 bg-white px-2 py-1 text-sm text-gray-900" />
+                    <button type="button" disabled={updatingId === order._id} onClick={() => updatePreparationTime(order._id, editingTime[order._id])} className="rounded bg-orange-700 px-2 py-1 text-xs font-semibold text-white disabled:opacity-50">{updatingId === order._id ? "Saving..." : "Save"}</button>
+                    <button type="button" disabled={updatingId === order._id} onClick={() => setEditingTime((current) => ({ ...current, [order._id]: undefined }))} className="px-2 py-1 text-xs underline">Cancel</button>
+                  </div>}
+                </div>}
 
                 <div className="my-4 border-t" />
 
