@@ -805,7 +805,7 @@ export default async function Home() {
 
           <Link href="/" className="flex items-center gap-2.5 text-xl font-black">
             <Image
-              src="/logo.jpeg"
+              src="/logo.png"
               alt="Tably"
               width={140}
               height={53}
