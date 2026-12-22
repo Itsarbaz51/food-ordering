@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import Image from "next/image";
 import { getAuthUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import PlatformSetting from "@/models/PlatformSetting";
@@ -146,13 +147,14 @@ export default async function Home() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
 
           <Link href="/" className="group flex items-center gap-2.5">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#f15a35] text-white shadow-lg shadow-orange-200 transition group-hover:-rotate-6">
-              <ChefHat size={24} />
-            </span>
-
-            <span className="text-2xl font-black tracking-tight">
-              Tably<span className="text-[#f15a35]">.</span>
-            </span>
+            <Image
+              src="/logo.png"
+              alt="Tably"
+              width={160}
+              height={60}
+              priority
+              className="h-12 w-32 object-contain sm:w-45"
+            />
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm font-semibold text-[#77766e] md:flex">
@@ -801,10 +803,13 @@ export default async function Home() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-5 py-8 sm:px-8">
 
           <Link href="/" className="flex items-center gap-2.5 text-xl font-black">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#f15a35] text-white">
-              <ChefHat size={20} />
-            </span>
-            Tably<span className="text-[#f15a35]">.</span>
+            <Image
+              src="/logo.jpeg"
+              alt="Tably"
+              width={140}
+              height={53}
+              className="h-10 w-28 object-contain"
+            />
           </Link>
 
           <p className="text-sm text-[#77766e]">
