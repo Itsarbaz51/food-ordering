@@ -21,6 +21,7 @@ import {
   Zap,
   ShieldCheck,
   LayoutDashboard,
+  MessageCircle,
 } from "lucide-react";
 
 export const instant = false;
@@ -816,6 +817,15 @@ export default async function Home() {
             Simple tools for good food and busy teams.
           </p>
 
+          <div className="flex flex-col gap-1 text-sm font-semibold text-[#77766e]">
+            <a href="mailto:axentralabsofficial@gmail.com" className="transition hover:text-[#f15a35]">
+              axentralabsofficial@gmail.com
+            </a>
+            <a href="tel:+917665227565" className="transition hover:text-[#f15a35]">
+              +91 76652 27565
+            </a>
+          </div>
+
           <div className="flex flex-wrap gap-5 text-sm font-semibold text-[#77766e]">
 
             <Link href="/login" className="transition hover:text-[#f15a35]">
@@ -838,6 +848,17 @@ export default async function Home() {
         </div>
 
       </footer>
+
+      <a
+        href="https://wa.me/917665227565"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Contact us on WhatsApp at +91 76652 27565"
+        className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#1fb95a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#128C7E]"
+      >
+        <MessageCircle size={21} aria-hidden="true" />
+        <span className="hidden sm:inline">WhatsApp us</span>
+      </a>
 
     </main>
   );
